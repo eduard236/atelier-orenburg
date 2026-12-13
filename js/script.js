@@ -46,6 +46,33 @@ if (burger && nav) {
     const navLinks = document.querySelectorAll('.nav__link');
 
     burger.addEventListener('click', () => {
+        if (burger && nav) {
+    const navLinks = document.querySelectorAll('.nav__link');
+    const closeMenuBtn = document.getElementById('closeMenuBtn'); // Находим наш крестик
+
+    burger.addEventListener('click', () => {
+        burger.classList.toggle('active');
+        nav.classList.toggle('active');
+        document.body.style.overflow = nav.classList.contains('active') ? 'hidden' : '';
+    });
+
+    // НОВОЕ: Закрытие меню по крестику
+    if (closeMenuBtn) {
+        closeMenuBtn.addEventListener('click', () => {
+            burger.classList.remove('active');
+            nav.classList.remove('active');
+            document.body.style.overflow = '';
+        });
+    }
+
+    navLinks.forEach(link => {
+        link.addEventListener('click', () => {
+            burger.classList.remove('active');
+            nav.classList.remove('active');
+            document.body.style.overflow = '';
+        });
+    });
+}
         burger.classList.toggle('active');
         nav.classList.toggle('active');
         document.body.style.overflow = nav.classList.contains('active') ? 'hidden' : '';

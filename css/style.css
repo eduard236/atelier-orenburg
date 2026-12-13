@@ -1999,3 +1999,87 @@ section {
         padding-left: 20px; /* Небольшой отступ слева, чтобы текст не прилипал к рамке */
     }
 }
+
+/* ===== НОВОГОДНИЙ БАННЕР ===== */
+.holiday-banner {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    background-color: var(--surface); /* Белый фон */
+    border: 1px solid var(--border);
+    padding: 20px 24px;
+    border-radius: 12px;
+    margin-bottom: 40px; /* Отступ от главного заголовка */
+    box-shadow: var(--shadow-soft);
+}
+
+.holiday-banner__icon {
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    color: var(--accent); /* Цвет ёлки — винный */
+}
+
+.holiday-banner__icon svg {
+    width: 100%;
+    height: 100%;
+}
+
+.holiday-banner__text {
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--text-muted);
+}
+
+.holiday-banner__text strong {
+    color: var(--text);
+    font-weight: 600;
+    font-size: 1.1rem;
+    display: block;
+    margin-bottom: 4px;
+}
+
+/* Адаптив для телефонов */
+@media (max-width: 768px) {
+    .holiday-banner {
+        flex-direction: column; /* На телефоне ёлка встанет сверху, текст снизу */
+        text-align: center;
+        padding: 24px 16px;
+        gap: 12px;
+        margin-bottom: 32px;
+    }
+}
+
+/* Кнопка закрытия мобильного меню */
+.nav__close {
+    display: none; /* На компьютере она не нужна */
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    width: 44px;
+    height: 44px;
+    background: none;
+    border: none;
+    color: var(--text);
+    cursor: pointer;
+    padding: 10px;
+    border-radius: 50%;
+    transition: background 0.2s ease;
+    z-index: 100;
+}
+
+.nav__close svg {
+    width: 100%;
+    height: 100%;
+}
+
+.nav__close:hover {
+    background-color: var(--bg-soft);
+}
+
+/* Показываем крестик только на телефонах */
+@media (max-width: 768px) {
+    .nav__close {
+        display: block;
+    }
+}

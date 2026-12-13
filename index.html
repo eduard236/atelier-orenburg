@@ -50,6 +50,12 @@
             <a href="#" class="logo">Ателье<span class="logo__sep" aria-hidden="true">·</span>Оренбург</a>
 
             <nav class="nav">
+                            <button class="nav__close" id="closeMenuBtn" aria-label="Закрыть меню">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
                 <a href="#services" class="nav__link">Услуги</a>
                 <a href="#price" class="nav__link">Прайс</a>
                 <button class="nav__link nav__link--button" id="openFaqBtn" type="button">Вопросы</button>
@@ -77,6 +83,24 @@
     <section class="hero">
         <div class="container hero__inner">
             <h1 class="hero__title">Чиним одежду быстрее,<br>чем ты скажешь «Опа, порвалось!»</h1>
+                        <!-- НОВОГОДНИЙ БАННЕР -->
+            <div class="holiday-banner">
+                <div class="holiday-banner__icon">
+                    <!-- Красивая SVG-ёлка -->
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2L9 7h6L12 2z"/>
+                        <path d="M12 6l-4 6h8l-4-6z"/>
+                        <path d="M12 11l-5 7h10l-5-7z"/>
+                        <path d="M10 18v3h4v-3"/>
+                        <circle cx="12" cy="2" r="1" fill="currentColor" stroke="none"/>
+                    </svg>
+                </div>
+                <div class="holiday-banner__text">
+                    <strong>Новогодние каникулы!</strong><br>
+                    С 30.12.2026 по 11.01.2027 (включительно) не работаем.<br>
+                    Приносим свои извинения. Если у вас срочный заказ — звоните, уточняйте.
+                </div>
+            </div>
             <p class="hero__subtitle">Пошив, ремонт, реставрация. Фабрика идей в Оренбурге.</p>
             <div class="hero__buttons">
                 <a href="#price" class="btn btn--primary">Смотреть прайс</a>
