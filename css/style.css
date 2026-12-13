@@ -1990,9 +1990,12 @@ section {
     
     .footer__legal-links {
         flex-direction: column;
+        width: 100%; /* Контейнер на всю ширину */
     }
     
     .footer__legal-btn {
-        justify-content: center;
-    }
+        width: 100%; /* Кнопка на всю ширину */
+        justify-content: flex-start; /* Прижимаем иконку и текст к левому краю */
+        padding-left: 20px; /* Небольшой отступ слева, чтобы текст не прилипал к рамке */
+    }Ы
 }
