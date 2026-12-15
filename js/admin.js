@@ -313,9 +313,6 @@ async function renderReviewsAdmin() {
 
     container.innerHTML = reviews.map(rev => {
         const date = new Date(rev.created_at).toLocaleString('ru-RU');
-        const isPublished = rev.status === 'published';
-        const statusText = isPublished ? 'Опубликован' : 'На модерации';
-        const statusClass = isPublished ? 'review-status--published' : 'review-status--pending';
 
         return `
             <div class="admin-card review-admin-card" style="margin-bottom:16px;">
@@ -323,7 +320,6 @@ async function renderReviewsAdmin() {
                     <div class="review-admin-meta">
                         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                             <strong style="font-size:16px; color:var(--text);">${escapeAdminHTML(rev.name)}</strong>
-                            <span class="review-status ${statusClass}">${statusText}</span>
                             ${renderAdminStars(rev.rating)}
                         </div>
                         <span style="font-size:13px; color:var(--text-muted);">${date}</span>
@@ -335,11 +331,6 @@ async function renderReviewsAdmin() {
                                    onchange="toggleReviewVerified(${rev.id}, this.checked)">
                             Проверенный
                         </label>
-
-                        ${isPublished
-                            ? `<button class="admin-btn admin-btn--outline" style="padding:8px 12px;" onclick="unpublishReview(${rev.id})">Скрыть</button>`
-                            : `<button class="admin-btn admin-btn--primary" style="padding:8px 12px;" onclick="publishReview(${rev.id})">Опубликовать</button>`
-                        }
 
                         <button class="admin-icon-btn admin-icon-btn--delete" onclick="deleteReview(${rev.id})" title="Удалить отзыв">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -373,18 +364,6 @@ window.deleteReview = async (id) => {
     if (!confirm('Удалить этот отзыв навсегда?')) return;
     const { error } = await _supabase.from('reviews').delete().eq('id', id);
     if (error) alert('Ошибка удаления: ' + error.message);
-    else renderReviewsAdmin();
-};
-
-window.publishReview = async (id) => {
-    const { error } = await _supabase.from('reviews').update({ status: 'published' }).eq('id', id);
-    if (error) alert('Ошибка публикации: ' + error.message);
-    else renderReviewsAdmin();
-};
-
-window.unpublishReview = async (id) => {
-    const { error } = await _supabase.from('reviews').update({ status: 'pending' }).eq('id', id);
-    if (error) alert('Ошибка скрытия: ' + error.message);
     else renderReviewsAdmin();
 };
 

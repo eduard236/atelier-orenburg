@@ -444,7 +444,7 @@
                 name,
                 text,
                 rating: selectedRating,
-                status: 'pending'
+                status: 'published'
             }]);
 
         if (error) {
@@ -465,7 +465,7 @@
         }
 
         closeModal();
-        showToast('Спасибо! Отзыв отправлен на проверку. Он появится после публикации.');
+        showToast('Спасибо! Ваш отзыв опубликован.');
         resetFormState();
         loadReviews();
     });
