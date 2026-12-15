@@ -44,11 +44,13 @@ const nav = document.querySelector('.nav');
 
 if (burger && nav) {
     const navLinks = document.querySelectorAll('.nav__link');
+    const closeMenuBtn = document.getElementById('closeMenuBtn');
 
-    burger.addEventListener('click', () => {
-        if (burger && nav) {
-    const navLinks = document.querySelectorAll('.nav__link');
-    const closeMenuBtn = document.getElementById('closeMenuBtn'); // Находим наш крестик
+    const closeMenu = () => {
+        burger.classList.remove('active');
+        nav.classList.remove('active');
+        document.body.style.overflow = '';
+    };
 
     burger.addEventListener('click', () => {
         burger.classList.toggle('active');
@@ -56,34 +58,12 @@ if (burger && nav) {
         document.body.style.overflow = nav.classList.contains('active') ? 'hidden' : '';
     });
 
-    // НОВОЕ: Закрытие меню по крестику
     if (closeMenuBtn) {
-        closeMenuBtn.addEventListener('click', () => {
-            burger.classList.remove('active');
-            nav.classList.remove('active');
-            document.body.style.overflow = '';
-        });
+        closeMenuBtn.addEventListener('click', closeMenu);
     }
 
     navLinks.forEach(link => {
-        link.addEventListener('click', () => {
-            burger.classList.remove('active');
-            nav.classList.remove('active');
-            document.body.style.overflow = '';
-        });
-    });
-}
-        burger.classList.toggle('active');
-        nav.classList.toggle('active');
-        document.body.style.overflow = nav.classList.contains('active') ? 'hidden' : '';
-    });
-
-    navLinks.forEach(link => {
-        link.addEventListener('click', () => {
-            burger.classList.remove('active');
-            nav.classList.remove('active');
-            document.body.style.overflow = '';
-        });
+        link.addEventListener('click', closeMenu);
     });
 }
 
@@ -200,6 +180,28 @@ const closeAdminBtn = document.getElementById('closeAdminBtn');
 const adminModalOverlay = document.getElementById('adminModalOverlay');
 const adminLoginForm = document.getElementById('adminLoginForm');
 const adminPasswordInput = document.getElementById('adminPassword');
+// ===== ГЛАЗИК ДЛЯ ПАРОЛЯ В АДМИНКЕ =====
+const toggleAdminPassword = document.getElementById('toggleAdminPassword');
+
+if (toggleAdminPassword && adminPasswordInput) {
+    toggleAdminPassword.addEventListener('click', () => {
+        const isPassword = adminPasswordInput.type === 'password';
+        adminPasswordInput.type = isPassword ? 'text' : 'password';
+
+        const eyeOpen = toggleAdminPassword.querySelector('.eye-open');
+        const eyeClosed = toggleAdminPassword.querySelector('.eye-closed');
+
+        if (eyeOpen && eyeClosed) {
+            eyeOpen.style.display = isPassword ? 'none' : 'block';
+            eyeClosed.style.display = isPassword ? 'block' : 'none';
+        }
+
+        toggleAdminPassword.setAttribute(
+            'aria-label',
+            isPassword ? 'Скрыть пароль' : 'Показать пароль'
+        );
+    });
+}
 const adminError = document.getElementById('adminError');
 
 function openAdminModal() {
@@ -211,6 +213,14 @@ function openAdminModal() {
 }
 
 function closeAdminModal() {
+        if (adminPasswordInput) adminPasswordInput.type = 'password';
+    const toggleBtn = document.getElementById('toggleAdminPassword');
+    if (toggleBtn) {
+        const eyeOpen = toggleBtn.querySelector('.eye-open');
+        const eyeClosed = toggleBtn.querySelector('.eye-closed');
+        if (eyeOpen) eyeOpen.style.display = 'block';
+        if (eyeClosed) eyeClosed.style.display = 'none';
+    }
     if (adminModal) {
         adminModal.classList.remove('active');
         document.body.style.overflow = '';

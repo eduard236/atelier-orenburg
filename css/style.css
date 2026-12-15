@@ -2083,3 +2083,689 @@ section {
         display: block;
     }
 }
+
+/* ===== СТРАНИЦА ОТЗЫВОВ ===== */
+.reviews-page {
+    padding: 64px 0 96px;
+    min-height: 70vh;
+}
+
+.reviews-header {
+    text-align: center;
+    margin-bottom: 48px;
+}
+
+.reviews-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+}
+
+.review-card {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    box-shadow: var(--shadow-soft);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.review-card__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-divider);
+    padding-bottom: 16px;
+}
+
+.review-card__name {
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.review-card__date {
+    font-size: 13px;
+    color: var(--text-soft);
+}
+
+.review-card__text {
+    font-size: 15px;
+    color: var(--text-muted);
+    line-height: 1.7;
+}
+
+/* Адаптив для отзывов */
+@media (max-width: 768px) {
+    .reviews-grid {
+        grid-template-columns: 1fr;
+    }
+    .reviews-header h1 {
+        font-size: 1.75rem;
+    }
+}
+
+/* ===== СТРАНИЦА ОТЗЫВОВ ===== */
+.reviews-page {
+    padding: 96px 0;
+    background-color: var(--bg);
+    min-height: 60vh;
+}
+
+.reviews-header {
+    margin-bottom: 48px;
+}
+
+.reviews-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+}
+
+.review-card {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: var(--shadow-soft);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.review-card:hover {
+    border-color: var(--brass);
+    box-shadow: var(--shadow-card);
+}
+
+.review-card__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-divider);
+}
+
+.review-card__name {
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.review-card__date {
+    font-size: 13px;
+    color: var(--text-soft);
+    white-space: nowrap;
+}
+
+.review-card__text {
+    font-size: 15px;
+    color: var(--text-muted);
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* Активная ссылка в меню */
+.nav__link.active {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+/* Кнопка закрытия мобильного меню (по умолчанию скрыта на ПК) */
+.nav__close {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .reviews-page {
+        padding: 48px 0;
+    }
+    .reviews-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+    .review-card {
+        padding: 20px;
+    }
+    .nav__close {
+        display: flex;
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        width: 44px;
+        height: 44px;
+        align-items: center;
+        justify-content: center;
+        background: none;
+        border: none;
+        color: var(--text);
+        cursor: pointer;
+    }
+    .nav__close svg {
+        width: 24px;
+        height: 24px;
+    }
+}
+
+/* ===== ОТЗЫВЫ — НОВАЯ ВЕРСИЯ ===== */
+.reviews-page {
+    padding: 64px 0 96px;
+    background: var(--bg);
+    min-height: 70vh;
+}
+
+.reviews-hero {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 32px;
+    align-items: start;
+    margin-bottom: 40px;
+}
+
+.reviews-hero__title {
+    margin-bottom: 16px;
+}
+
+.reviews-hero__subtitle {
+    color: var(--text-muted);
+    margin-bottom: 24px;
+    max-width: 620px;
+    line-height: 1.6;
+}
+
+.reviews-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+}
+
+.review-stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 16px;
+    text-align: center;
+    box-shadow: var(--shadow-soft);
+}
+
+.review-stat strong {
+    display: block;
+    font-family: var(--font-serif);
+    font-size: 2rem;
+    line-height: 1;
+    color: var(--accent);
+    margin-bottom: 6px;
+}
+
+.review-stat span {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+
+.reviews-controls {
+    display: grid;
+    grid-template-columns: 1fr 180px 180px;
+    gap: 12px;
+    margin-bottom: 28px;
+}
+
+.reviews-search input,
+.reviews-select {
+    width: 100%;
+    min-height: 46px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 15px;
+}
+
+.reviews-search input:focus,
+.reviews-select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(107,47,60,.1);
+}
+
+/* Masonry-сетка на ПК */
+.reviews-grid {
+    display: block;
+    columns: 2;
+    column-gap: 24px;
+}
+
+.review-card {
+    display: inline-block;
+    width: 100%;
+    break-inside: avoid;
+    margin: 0 0 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: var(--shadow-soft);
+    transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+    position: relative;
+}
+
+.review-card:hover {
+    border-color: var(--brass);
+    box-shadow: var(--shadow-card);
+    transform: translateY(-2px);
+}
+
+.review-card__top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.review-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-serif);
+    font-size: 1.1rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.review-card__meta {
+    min-width: 0;
+    flex: 1;
+}
+
+.review-card__name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.review-card__name {
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.review-verified {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--brass);
+    border: 1px solid rgba(176,138,90,.4);
+    background: rgba(176,138,90,.08);
+    padding: 3px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.review-card__date {
+    display: block;
+    font-size: 12px;
+    color: var(--text-soft);
+    margin-top: 2px;
+}
+
+.review-stars {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 10px;
+    font-size: 16px;
+    line-height: 1;
+}
+
+.review-stars .filled {
+    color: var(--brass);
+}
+
+.review-stars .empty {
+    color: var(--border);
+}
+
+.review-card__quote {
+    position: absolute;
+    top: 14px;
+    right: 18px;
+    font-family: var(--font-serif);
+    font-size: 54px;
+    line-height: 1;
+    color: rgba(107,47,60,.08);
+    pointer-events: none;
+    user-select: none;
+}
+
+.review-card__text {
+    font-size: 15px;
+    color: var(--text-muted);
+    line-height: 1.75;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin: 0 0 8px;
+}
+
+.review-card__text.is-collapsed {
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.review-card__more {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--accent);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 8px;
+}
+
+.review-card__reply {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-left: 3px solid var(--brass);
+    background: var(--bg-soft);
+    border-radius: 0 10px 10px 0;
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.6;
+}
+
+.review-card__reply strong {
+    display: block;
+    color: var(--text);
+    margin-bottom: 4px;
+    font-size: 13px;
+}
+
+.reviews-more {
+    text-align: center;
+    margin: 8px 0 32px;
+}
+
+.reviews-bottom-cta {
+    text-align: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 40px 24px;
+    box-shadow: var(--shadow-soft);
+}
+
+.reviews-bottom-cta__title {
+    font-family: var(--font-serif);
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    color: var(--text);
+    margin-bottom: 8px;
+}
+
+.reviews-bottom-cta__text {
+    color: var(--text-muted);
+    margin-bottom: 20px;
+}
+
+/* Скелетоны */
+.review-skeleton {
+    display: inline-block;
+    width: 100%;
+    break-inside: avoid;
+    margin-bottom: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+}
+
+.review-skeleton__line {
+    height: 12px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #eee 25%, #f7f7f7 50%, #eee 75%);
+    background-size: 200% 100%;
+    animation: skeletonPulse 1.2s infinite;
+    margin-bottom: 10px;
+}
+
+.review-skeleton__line--short { width: 40%; }
+.review-skeleton__line--title { width: 65%; height: 16px; }
+.review-skeleton__line--text { width: 100%; }
+.review-skeleton__line--last { width: 75%; margin-bottom: 0; }
+
+@keyframes skeletonPulse {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* Пустое состояние */
+.reviews-empty {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--text-muted);
+}
+
+.reviews-empty__icon {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 16px;
+    color: var(--brass);
+}
+
+.reviews-empty__title {
+    font-family: var(--font-serif);
+    font-size: 1.5rem;
+    color: var(--text);
+    margin-bottom: 8px;
+}
+
+/* Модалка: рейтинг и прогресс */
+.review-label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+.rating-picker {
+    display: flex;
+    gap: 6px;
+}
+
+.rating-star {
+    background: none;
+    border: none;
+    font-size: 30px;
+    line-height: 1;
+    cursor: pointer;
+    color: var(--border);
+    padding: 0;
+    transition: color .15s ease, transform .15s ease;
+}
+
+.rating-star.active {
+    color: var(--brass);
+}
+
+.rating-star:hover {
+    transform: scale(1.1);
+}
+
+.word-progress {
+    height: 4px;
+    background: var(--border-divider);
+    border-radius: 999px;
+    margin-top: 8px;
+    overflow: hidden;
+}
+
+.word-progress__bar {
+    height: 100%;
+    width: 0;
+    background: var(--accent);
+    border-radius: 999px;
+    transition: width .2s ease, background .2s ease;
+}
+
+.word-count {
+    font-size: 12px;
+    color: var(--text-soft);
+    margin-top: 6px;
+}
+
+.review-honeypot {
+    position: absolute;
+    left: -9999px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Тост */
+.toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--text);
+    color: var(--text-ivory);
+    padding: 12px 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    box-shadow: var(--shadow-float);
+    opacity: 0;
+    visibility: hidden;
+    transition: all .25s ease;
+    z-index: 2000;
+    max-width: calc(100% - 32px);
+    text-align: center;
+}
+
+.toast.active {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
+}
+
+.toast--error {
+    background: #8a2f2f;
+}
+
+/* Адаптив */
+@media (max-width: 1024px) {
+    .reviews-hero {
+        grid-template-columns: 1fr;
+    }
+
+    .reviews-stats {
+        max-width: 520px;
+    }
+}
+
+@media (max-width: 768px) {
+    .reviews-page {
+        padding: 48px 0 64px;
+    }
+
+    .reviews-grid {
+        columns: 1;
+    }
+
+    .reviews-controls {
+        grid-template-columns: 1fr;
+    }
+
+    .reviews-stats {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+    }
+
+    .review-stat {
+        padding: 14px 8px;
+    }
+
+    .review-stat strong {
+        font-size: 1.5rem;
+    }
+
+    .review-stat span {
+        font-size: 11px;
+    }
+
+    .review-card {
+        padding: 20px;
+    }
+
+    .review-card__quote {
+        font-size: 42px;
+        top: 10px;
+        right: 12px;
+    }
+
+    .reviews-bottom-cta {
+        padding: 28px 18px;
+    }
+
+    .rating-star {
+        font-size: 26px;
+    }
+}
+
+/* ===== ГЛАЗИК ДЛЯ ПАРОЛЯ ===== */
+.password-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.password-wrapper input {
+    width: 100%;
+    padding-right: 48px; /* Освобождаем место справа под иконку */
+}
+
+/* Скрываем стандартный глазик Edge, чтобы на ПК не было двух иконок */
+.password-wrapper input::-ms-reveal,
+.password-wrapper input::-ms-clear {
+    display: none;
+}
+
+.password-toggle {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    padding: 6px;
+    cursor: pointer;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s ease;
+}
+
+.password-toggle:hover {
+    color: var(--accent);
+}
+
+.password-toggle svg {
+    width: 20px;
+    height: 20px;
+}

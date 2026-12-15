@@ -239,6 +239,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const titles = {
                 'price': 'Прайс-лист',
+                'reviews': 'Отзывы',
                 'settings': 'Настройки'
             };
             if (pageTitle) pageTitle.textContent = titles[tabId] || 'Панель управления';
@@ -249,16 +250,162 @@ document.addEventListener('DOMContentLoaded', () => {
             if (saveBarPrice) {
                 saveBarPrice.style.display = (tabId === 'price') ? 'flex' : 'none';
             }
+            if (tabId === 'reviews') {
+                renderReviewsAdmin();
+            }
         });
     });
 });
 
 // ===== ПРАВИЛЬНЫЙ ВЫХОД ИЗ СИСТЕМЫ =====
-const logoutBtns = document.querySelectorAll('a[href="index.html"]');
+// Вешаем выход только на конкретные кнопки «Выйти», а не на все ссылки на главную
+const logoutBtns = document.querySelectorAll(
+    '.admin-nav__link--exit, .admin-sidebar__bottom .admin-btn--text'
+);
 logoutBtns.forEach(btn => {
     btn.addEventListener('click', async (e) => {
-        e.preventDefault(); // Останавливаем обычный переход
-        await _supabase.auth.signOut(); // Говорим базе данных: "Забудь этого пользователя"
-        window.location.href = 'index.html'; // Перекидываем на главную
+        e.preventDefault();
+        await _supabase.auth.signOut();
+        window.location.href = 'index.html';
     });
 });
+
+// ===== 6. УПРАВЛЕНИЕ ОТЗЫВАМИ (МОДЕРАЦИЯ, ОТВЕТЫ, УДАЛЕНИЕ) =====
+function escapeAdminHTML(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+function renderAdminStars(rating) {
+    const r = Math.max(1, Math.min(5, Number(rating) || 5));
+    let html = '<span style="color:#B08A5A; letter-spacing:1px;">';
+    for (let i = 1; i <= 5; i++) {
+        html += i <= r ? '★' : '☆';
+    }
+    html += '</span>';
+    return html;
+}
+
+async function renderReviewsAdmin() {
+    const container = document.getElementById('reviewsAdminList');
+    if (!container) return;
+
+    container.innerHTML = '<p style="padding: 20px; color: #666;">Загрузка отзывов...</p>';
+
+    const { data: reviews, error } = await _supabase
+        .from('reviews')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+    if (error) {
+        container.innerHTML = `<p style="padding:20px; color:red;">Ошибка загрузки: ${error.message}</p>`;
+        return;
+    }
+
+    if (!reviews || reviews.length === 0) {
+        container.innerHTML = '<p style="padding:20px; color:#666;">Отзывов пока нет.</p>';
+        return;
+    }
+
+    container.innerHTML = reviews.map(rev => {
+        const date = new Date(rev.created_at).toLocaleString('ru-RU');
+        const isPublished = rev.status === 'published';
+        const statusText = isPublished ? 'Опубликован' : 'На модерации';
+        const statusClass = isPublished ? 'review-status--published' : 'review-status--pending';
+
+        return `
+            <div class="admin-card review-admin-card" style="margin-bottom:16px;">
+                <div class="admin-card__header" style="padding:16px 20px; gap:12px; flex-wrap:wrap;">
+                    <div class="review-admin-meta">
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                            <strong style="font-size:16px; color:var(--text);">${escapeAdminHTML(rev.name)}</strong>
+                            <span class="review-status ${statusClass}">${statusText}</span>
+                            ${renderAdminStars(rev.rating)}
+                        </div>
+                        <span style="font-size:13px; color:var(--text-muted);">${date}</span>
+                    </div>
+
+                    <div class="review-admin-actions">
+                        <label class="review-admin-verified">
+                            <input type="checkbox" ${rev.verified ? 'checked' : ''}
+                                   onchange="toggleReviewVerified(${rev.id}, this.checked)">
+                            Проверенный
+                        </label>
+
+                        ${isPublished
+                            ? `<button class="admin-btn admin-btn--outline" style="padding:8px 12px;" onclick="unpublishReview(${rev.id})">Скрыть</button>`
+                            : `<button class="admin-btn admin-btn--primary" style="padding:8px 12px;" onclick="publishReview(${rev.id})">Опубликовать</button>`
+                        }
+
+                        <button class="admin-icon-btn admin-icon-btn--delete" onclick="deleteReview(${rev.id})" title="Удалить отзыв">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="3 6 5 6 21 6"/>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="admin-card__body" style="padding:16px 20px;">
+                    <p style="white-space:pre-wrap; word-break:break-word; margin:0 0 14px; color:var(--text); line-height:1.6;">
+                        ${escapeAdminHTML(rev.text)}
+                    </p>
+
+                    <label style="display:block; font-size:13px; font-weight:600; margin-bottom:6px; color:var(--text-muted);">
+                        Ответ администратора (показывается под отзывом на сайте)
+                    </label>
+                    <textarea id="reply-${rev.id}" class="admin-input review-admin-reply"
+                              rows="2"
+                              style="background:var(--bg-soft); border:1px solid var(--border);">${escapeAdminHTML(rev.admin_reply || '')}</textarea>
+                    <button class="admin-btn admin-btn--primary" style="margin-top:8px; padding:8px 12px;"
+                            onclick="saveReviewReply(${rev.id})">Сохранить ответ</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+window.deleteReview = async (id) => {
+    if (!confirm('Удалить этот отзыв навсегда?')) return;
+    const { error } = await _supabase.from('reviews').delete().eq('id', id);
+    if (error) alert('Ошибка удаления: ' + error.message);
+    else renderReviewsAdmin();
+};
+
+window.publishReview = async (id) => {
+    const { error } = await _supabase.from('reviews').update({ status: 'published' }).eq('id', id);
+    if (error) alert('Ошибка публикации: ' + error.message);
+    else renderReviewsAdmin();
+};
+
+window.unpublishReview = async (id) => {
+    const { error } = await _supabase.from('reviews').update({ status: 'pending' }).eq('id', id);
+    if (error) alert('Ошибка скрытия: ' + error.message);
+    else renderReviewsAdmin();
+};
+
+window.saveReviewReply = async (id) => {
+    const textarea = document.getElementById('reply-' + id);
+    if (!textarea) return;
+
+    const { error } = await _supabase
+        .from('reviews')
+        .update({ admin_reply: textarea.value.trim() })
+        .eq('id', id);
+
+    if (error) alert('Ошибка сохранения ответа: ' + error.message);
+    else alert('Ответ сохранён. Он появится на сайте под отзывом.');
+};
+
+window.toggleReviewVerified = async (id, checked) => {
+    const { error } = await _supabase
+        .from('reviews')
+        .update({ verified: checked })
+        .eq('id', id);
+
+    if (error) alert('Ошибка сохранения: ' + error.message);
+};
