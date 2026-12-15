@@ -2310,7 +2310,7 @@ section {
 
 .reviews-controls {
     display: grid;
-    grid-template-columns: 1fr 180px 180px;
+    grid-template-columns: 1fr 200px 240px;
     gap: 12px;
     margin-bottom: 28px;
 }
