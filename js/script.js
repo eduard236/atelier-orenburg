@@ -426,3 +426,79 @@ async function renderContactsOnSite() {
 
 // Запускаем
 renderContactsOnSite();
+
+// ===== КАРТА: ВЫБОР ПРИЛОЖЕНИЯ НА МОБИЛЬНЫХ =====
+document.addEventListener('DOMContentLoaded', () => {
+    const mapLink = document.getElementById('mapLink');
+    if (!mapLink) return;
+
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const geoUrl = mapLink.getAttribute('href');
+    const webUrl = 'https://yandex.ru/maps/-/CXDtM0jn'; // fallback для ПК
+
+    mapLink.addEventListener('click', (e) => {
+        if (isMobile) {
+            e.preventDefault();
+            // На мобильном переходим по geo: — система покажет выбор карт
+            window.location.href = geoUrl;
+
+            // Если через 1.5 секунды ничего не произошло (нет карт), 
+            // можно показать сообщение или открыть веб-версию
+            setTimeout(() => {
+                // Если пользователь всё ещё на странице (geo не сработал)
+                // window.location.href = webUrl; // можно раскомментировать
+            }, 1500);
+        } else {
+            // На ПК открываем веб-версию Яндекс.Карт как раньше
+            e.preventDefault();
+            window.open(webUrl, '_blank', 'noopener');
+        }
+    });
+});
+
+// ===== АНАЛИТИКА: ЗАСЧЁТ ПОСЕЩЕНИЙ =====
+(() => {
+    // Ждём 5 секунд, потом засчитываем посещение
+    const VISIT_DELAY_MS = 5000; // 5 секунд
+    const DEDUPE_INTERVAL_MS = 30 * 60 * 1000; // 30 минут — защита от F5
+    
+    const timer = setTimeout(() => {
+        try {
+            // Проверяем: а не засчитывали ли мы уже посещение недавно?
+            const lastVisit = localStorage.getItem('atelier_last_visit');
+            const now = Date.now();
+            
+            if (lastVisit && (now - parseInt(lastVisit, 10)) < DEDUPE_INTERVAL_MS) {
+                // Прошло меньше 30 минут — не засчитываем
+                console.log('[Аналитика] Посещение уже засчитано недавно, пропускаем');
+                return;
+            }
+            
+            // Определяем, на какой странице мы сейчас
+            const page = window.location.pathname.split('/').pop() || 'index';
+            const pageName = page.replace('.html', '') || 'index';
+            
+            // Отправляем данные в Supabase
+            _supabase.from('visits').insert([{
+                page: pageName,
+                user_agent: navigator.userAgent.substring(0, 255), // обрезаем, чтобы не было слишком длинно
+                referrer: document.referrer.substring(0, 255) || null
+            }]).then(({ error }) => {
+                if (error) {
+                    console.warn('[Аналитика] Ошибка записи:', error.message);
+                } else {
+                    console.log('[Аналитика] Посещение засчитано:', pageName);
+                    // Запоминаем время посещения
+                    localStorage.setItem('atelier_last_visit', now.toString());
+                }
+            });
+        } catch (e) {
+            console.warn('[Аналитика] Ошибка:', e);
+        }
+    }, VISIT_DELAY_MS);
+    
+    // Если пользователь закрыл вкладку раньше 5 секунд — отменяем таймер
+    window.addEventListener('beforeunload', () => {
+        clearTimeout(timer);
+    });
+})();

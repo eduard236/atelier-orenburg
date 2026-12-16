@@ -31,6 +31,14 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                     Отзывы
                 </a>
+                <a href="#" class="admin-nav__link" data-tab="stats">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="20" x2="18" y2="10"/>
+        <line x1="12" y1="20" x2="12" y2="4"/>
+        <line x1="6" y1="20" x2="6" y2="14"/>
+    </svg>
+    <span>Статистика</span>
+</a>
                 <a href="#" class="admin-nav__link" data-tab="settings">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
                     Настройки
@@ -145,6 +153,90 @@
                     </div>
                 </div>
 
+                <div class="admin-tab" id="tab-stats" style="display:none;">
+    
+    <!-- Карточки со статистикой (4 вместо 6) -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-card__label">Сегодня</div>
+            <div class="stat-card__value" id="statToday">—</div>
+            <div class="stat-card__trend" id="trendToday"></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card__label">За 7 дней</div>
+            <div class="stat-card__value" id="statWeek">—</div>
+            <div class="stat-card__trend" id="trendWeek"></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-card__label">За 30 дней</div>
+            <div class="stat-card__value" id="statMonth">—</div>
+            <div class="stat-card__trend" id="trendMonth"></div>
+        </div>
+        <div class="stat-card stat-card--accent">
+            <div class="stat-card__label">Среднее в день</div>
+            <div class="stat-card__value" id="statAvgDay">—</div>
+            <div class="stat-card__hint">за последние 30 дней</div>
+        </div>
+    </div>
+    
+    <!-- График с переключателем периодов -->
+    <div class="admin-card">
+        <div class="admin-card__header">
+            <h2>Посещения</h2>
+            <div class="period-switcher">
+                <button class="period-btn active" data-period="7">7 дней</button>
+                <button class="period-btn" data-period="30">30 дней</button>
+                <button class="period-btn" data-period="90">3 месяца</button>
+            </div>
+        </div>
+        <div class="admin-card__body">
+            <canvas id="visitsChart" height="100"></canvas>
+        </div>
+    </div>
+    
+    <!-- Аналитика: 3 блока в ряд -->
+    <div class="stats-analytics-grid">
+        
+        <!-- Топ страниц -->
+        <div class="admin-card">
+            <div class="admin-card__header">
+                <h2>📄 Топ страниц</h2>
+            </div>
+            <div class="admin-card__body">
+                <div id="topPagesList">
+                    <p style="color: var(--text-soft); text-align: center;">Загрузка...</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Источники трафика -->
+        <div class="admin-card">
+            <div class="admin-card__header">
+                <h2>🌐 Источники</h2>
+            </div>
+            <div class="admin-card__body">
+                <div id="trafficSourcesList">
+                    <p style="color: var(--text-soft); text-align: center;">Загрузка...</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Пиковые дни недели -->
+        <div class="admin-card">
+            <div class="admin-card__header">
+                <h2>📅 Дни недели</h2>
+            </div>
+            <div class="admin-card__body">
+                <div id="weekdaysChart">
+                    <p style="color: var(--text-soft); text-align: center;">Загрузка...</p>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+    
+</div>
+
             </div> <!-- КОНЕЦ ADMIN-CONTENT -->
         </main>
     </div>
@@ -152,5 +244,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/data.js"></script>
     <script src="js/admin.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 </body>
 </html>

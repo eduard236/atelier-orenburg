@@ -166,6 +166,22 @@
                     <div id="wordCount" class="word-count">0 / 15 слов</div>
                 </div>
 
+                <!-- Зона загрузки фото (опционально) -->
+<div class="photo-upload">
+    <label class="photo-upload__label" for="reviewPhotoInput">
+        <span class="photo-upload__icon" aria-hidden="true">📷</span>
+        <span class="photo-upload__text">Прикрепить фото результата</span>
+        <span class="photo-upload__hint">не обязательно</span>
+    </label>
+    <input type="file" id="reviewPhotoInput" class="photo-upload__input"
+           accept="image/jpeg,image/png,image/webp">
+    <div class="photo-upload__preview" id="photoPreview" hidden>
+        <img src="" alt="Превью вашего фото" id="photoPreviewImg">
+        <button type="button" class="photo-upload__remove" id="photoRemoveBtn" aria-label="Удалить фото">✕</button>
+    </div>
+    <p class="photo-upload__error" id="photoError"></p>
+</div>
+
                 <p class="admin-error" id="reviewError"></p>
 
                 <button type="submit" class="btn btn--primary" style="width:100%;">

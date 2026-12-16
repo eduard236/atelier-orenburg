@@ -1,24 +1,22 @@
 // ===== ПОДКЛЮЧЕНИЕ К SUPABASE =====
 const SUPABASE_URL = 'https://euqmipsipjqckwvnwssg.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_LgXF6S5wYEJ-3pV2x6MdOw_HC04URfu'; 
+const SUPABASE_ANON_KEY = 'sb_publishable_LgXF6S5wYEJ-3pV2x6MdOw_HC04URfu';
 const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // ===== ПРОВЕРКА: ПУСКАТЬ ЛИ В АДМИНКУ? =====
 async function checkAdminAuth() {
     const { data: { session } } = await _supabase.auth.getSession();
     if (!session) {
-        // Если сессии нет (пользователь не вводил пароль) — выкидываем на главную
         window.location.href = 'index.html';
     }
 }
-checkAdminAuth(); // Запускаем проверку при загрузке страницы
+checkAdminAuth();
 
 // ===== 1. ЗАГРУЗКА И ОТРИСОВКА ПРАЙСА ИЗ SUPABASE =====
 async function renderPriceAdmin() {
     const list = document.getElementById('categoriesList');
     if (!list) return;
-    
-    // --- НОВОЕ 1: Запоминаем, насколько страница была прокручена вниз ---
+
     const mainContainer = document.querySelector('.admin-main');
     const savedWindowScroll = window.scrollY;
     const savedContainerScroll = mainContainer ? mainContainer.scrollTop : 0;
@@ -33,7 +31,6 @@ async function renderPriceAdmin() {
 
         if (error) throw error;
 
-                // Сортируем услуги внутри каждой категории по их ID (по возрастанию)
         categories.forEach(cat => {
             if (cat.items) {
                 cat.items.sort((a, b) => a.id - b.id);
@@ -49,7 +46,6 @@ async function renderPriceAdmin() {
 
         categories.forEach((cat) => {
             const itemsList = cat.items || [];
-
             const catHTML = `
                 <div class="admin-card">
                     <div class="admin-card__header">
@@ -84,7 +80,6 @@ async function renderPriceAdmin() {
             list.insertAdjacentHTML('beforeend', catHTML);
         });
 
-        // --- НОВОЕ 2: Возвращаем страницу на то же место после загрузки ---
         window.scrollTo(0, savedWindowScroll);
         if (mainContainer) mainContainer.scrollTop = savedContainerScroll;
 
@@ -110,22 +105,22 @@ window.updateItemPrice = async (id, val) => {
     if (error) alert('Ошибка сохранения: ' + error.message);
 };
 
-window.deleteCategory = async (id) => { 
-    if(confirm('Удалить категорию и все услуги в ней?')) { 
+window.deleteCategory = async (id) => {
+    if (confirm('Удалить категорию и все услуги в ней?')) {
         await _supabase.from('items').delete().eq('category_id', id);
-        await _supabase.from('categories').delete().eq('id', id); 
-        renderPriceAdmin(); 
-    } 
+        await _supabase.from('categories').delete().eq('id', id);
+        renderPriceAdmin();
+    }
 };
 
-window.addItem = async (catId) => { 
-    await _supabase.from('items').insert([{ name: "Новая услуга", price: "0", category_id: catId }]); 
-    renderPriceAdmin(); 
+window.addItem = async (catId) => {
+    await _supabase.from('items').insert([{ name: "Новая услуга", price: "0", category_id: catId }]);
+    renderPriceAdmin();
 };
 
-window.deleteItem = async (id) => { 
-    await _supabase.from('items').delete().eq('id', id); 
-    renderPriceAdmin(); 
+window.deleteItem = async (id) => {
+    await _supabase.from('items').delete().eq('id', id);
+    renderPriceAdmin();
 };
 
 // ===== 3. КНОПКА ДОБАВЛЕНИЯ КАТЕГОРИИ =====
@@ -147,11 +142,9 @@ const defaultContacts = {
     maxLink: "https://max.ru/u/f9LHodD0cOJqVEyPuXk_Nz_fNTE24ton5Qwi4z__mgrRxpgrj1htF1a34sU",
     vkLink: "https://vk.ru/hsiye"
 };
-
-let contactsData = defaultContacts; // Пока берем дефолтные
+let contactsData = defaultContacts;
 
 async function renderSettingsAdmin() {
-    // Загружаем контакты из базы данных
     const { data } = await _supabase.from('settings').select('value').eq('key', 'contacts').single();
     if (data && data.value) {
         contactsData = JSON.parse(data.value);
@@ -159,28 +152,27 @@ async function renderSettingsAdmin() {
 
     const phoneMain = document.getElementById('settingPhoneMain');
     if (phoneMain) phoneMain.value = contactsData.phoneMain;
+
     const phoneAdd = document.getElementById('settingPhoneAdd');
     if (phoneAdd) phoneAdd.value = contactsData.phoneAdd;
+
     const address = document.getElementById('settingAddress');
     if (address) address.value = contactsData.address.replace(/<br>/g, '\n');
+
     const maxLink = document.getElementById('settingMaxLink');
     if (maxLink) maxLink.value = contactsData.maxLink;
+
     const vkLink = document.getElementById('settingVkLink');
     if (vkLink) vkLink.value = contactsData.vkLink;
 }
 
 document.getElementById('savePasswordBtn').addEventListener('click', async () => {
     const newPass = document.getElementById('newPasswordInput').value.trim();
-    
-    // В Supabase пароль должен быть минимум 6 символов
     if (newPass.length < 6) {
         alert('Пароль должен быть не менее 6 символов!');
         return;
     }
-    
-    // Меняем пароль официально через систему безопасности
     const { data, error } = await _supabase.auth.updateUser({ password: newPass });
-    
     if (error) {
         alert('Ошибка сохранения пароля: ' + error.message);
     } else {
@@ -192,16 +184,15 @@ document.getElementById('savePasswordBtn').addEventListener('click', async () =>
 document.getElementById('saveContactsBtn').addEventListener('click', async () => {
     contactsData.phoneMain = document.getElementById('settingPhoneMain').value.trim();
     contactsData.phoneAdd = document.getElementById('settingPhoneAdd').value.trim();
-    contactsData.address = document.getElementById('settingAddress').value.replace(/\n/g, '<br>'); 
+    contactsData.address = document.getElementById('settingAddress').value.replace(/\n/g, '<br>');
     contactsData.maxLink = document.getElementById('settingMaxLink').value.trim();
     contactsData.vkLink = document.getElementById('settingVkLink').value.trim();
-    
-    // Сохраняем в базу данных Supabase
-    const { error } = await _supabase.from('settings').upsert({ 
-        key: 'contacts', 
-        value: JSON.stringify(contactsData) 
+
+    const { error } = await _supabase.from('settings').upsert({
+        key: 'contacts',
+        value: JSON.stringify(contactsData)
     }, { onConflict: 'key' });
-    
+
     if (error) {
         alert('Ошибка сохранения контактов: ' + error.message);
     } else {
@@ -217,31 +208,31 @@ document.addEventListener('DOMContentLoaded', () => {
     const addCategoryBtn = document.getElementById('addCategoryBtn');
     const saveBarPrice = document.getElementById('saveBarPrice');
 
-    renderPriceAdmin(); 
+    renderPriceAdmin();
     renderSettingsAdmin();
 
     navLinks.forEach(link => {
         link.addEventListener('click', (e) => {
             const tabId = link.getAttribute('data-tab');
-            
-            // Если это кнопка Выйти (нет data-tab), разрешаем браузеру перейти по ссылке
-            if (!tabId) return; 
+            if (!tabId) return;
 
             e.preventDefault();
-            
+
             navLinks.forEach(l => l.classList.remove('active'));
             link.classList.add('active');
 
             tabs.forEach(t => t.style.display = 'none');
-            
+
             const targetTab = document.getElementById('tab-' + tabId);
-            if(targetTab) targetTab.style.display = 'block';
+            if (targetTab) targetTab.style.display = 'block';
 
             const titles = {
                 'price': 'Прайс-лист',
                 'reviews': 'Отзывы',
-                'settings': 'Настройки'
+                'settings': 'Настройки',
+                'stats': 'Статистика'
             };
+
             if (pageTitle) pageTitle.textContent = titles[tabId] || 'Панель управления';
 
             if (addCategoryBtn) {
@@ -250,15 +241,29 @@ document.addEventListener('DOMContentLoaded', () => {
             if (saveBarPrice) {
                 saveBarPrice.style.display = (tabId === 'price') ? 'flex' : 'none';
             }
+
             if (tabId === 'reviews') {
                 renderReviewsAdmin();
             }
+            if (tabId === 'stats') {
+                renderStatsAdmin();
+            }
+        });
+    });
+
+    // ===== ОБРАБОТЧИК ПЕРЕКЛЮЧАТЕЛЯ ПЕРИОДОВ (7/30/90 дней) =====
+    const periodBtns = document.querySelectorAll('.period-btn');
+    periodBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            periodBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentPeriod = parseInt(btn.dataset.period);
+            renderStatsAdmin();
         });
     });
 });
 
 // ===== ПРАВИЛЬНЫЙ ВЫХОД ИЗ СИСТЕМЫ =====
-// Вешаем выход только на конкретные кнопки «Выйти», а не на все ссылки на главную
 const logoutBtns = document.querySelectorAll(
     '.admin-nav__link--exit, .admin-sidebar__bottom .admin-btn--text'
 );
@@ -270,7 +275,7 @@ logoutBtns.forEach(btn => {
     });
 });
 
-// ===== 6. УПРАВЛЕНИЕ ОТЗЫВАМИ (МОДЕРАЦИЯ, ОТВЕТЫ, УДАЛЕНИЕ) =====
+// ===== 6. УПРАВЛЕНИЕ ОТЗЫВАМИ =====
 function escapeAdminHTML(str) {
     return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -313,7 +318,6 @@ async function renderReviewsAdmin() {
 
     container.innerHTML = reviews.map(rev => {
         const date = new Date(rev.created_at).toLocaleString('ru-RU');
-
         return `
             <div class="admin-card review-admin-card" style="margin-bottom:16px;">
                 <div class="admin-card__header" style="padding:16px 20px; gap:12px; flex-wrap:wrap;">
@@ -324,15 +328,13 @@ async function renderReviewsAdmin() {
                         </div>
                         <span style="font-size:13px; color:var(--text-muted);">${date}</span>
                     </div>
-
                     <div class="review-admin-actions">
                         <label class="review-admin-verified">
                             <input type="checkbox" ${rev.verified ? 'checked' : ''}
                                    onchange="toggleReviewVerified(${rev.id}, this.checked)">
                             Проверенный
                         </label>
-
-                        <button class="admin-icon-btn admin-icon-btn--delete" onclick="deleteReview(${rev.id})" title="Удалить отзыв">
+                        <button class="admin-icon-btn admin-icon-btn--delete" onclick="deleteReview(${rev.id}, ${rev.photo_url ? `'${rev.photo_url}'` : 'null'})" title="Удалить отзыв">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <polyline points="3 6 5 6 21 6"/>
                                 <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
@@ -340,12 +342,17 @@ async function renderReviewsAdmin() {
                         </button>
                     </div>
                 </div>
-
                 <div class="admin-card__body" style="padding:16px 20px;">
                     <p style="white-space:pre-wrap; word-break:break-word; margin:0 0 14px; color:var(--text); line-height:1.6;">
                         ${escapeAdminHTML(rev.text)}
                     </p>
-
+                    ${rev.photo_url ? `
+    <div style="margin-bottom:14px;">
+        <a href="${rev.photo_url}" target="_blank" rel="noopener" style="display:inline-block;">
+            <img src="${rev.photo_url}" alt="Фото клиента" style="max-height:160px; border-radius:10px; border:1px solid var(--border); display:block;">
+        </a>
+    </div>
+` : ''}
                     <label style="display:block; font-size:13px; font-weight:600; margin-bottom:6px; color:var(--text-muted);">
                         Ответ администратора (показывается под отзывом на сайте)
                     </label>
@@ -360,8 +367,24 @@ async function renderReviewsAdmin() {
     }).join('');
 }
 
-window.deleteReview = async (id) => {
+window.deleteReview = async (id, photoUrl) => {
     if (!confirm('Удалить этот отзыв навсегда?')) return;
+
+    // Если к отзыву было прикреплено фото — удаляем и файл из облака
+    if (photoUrl) {
+        try {
+            const marker = '/review-photos/';
+            const idx = photoUrl.indexOf(marker);
+            if (idx !== -1) {
+                const filePath = photoUrl.slice(idx + marker.length);
+                await _supabase.storage.from('review-photos').remove([filePath]);
+            }
+        } catch (e) {
+            console.warn('Не удалось удалить файл фото:', e);
+            // не прерываем удаление отзыва из-за этого
+        }
+    }
+
     const { error } = await _supabase.from('reviews').delete().eq('id', id);
     if (error) alert('Ошибка удаления: ' + error.message);
     else renderReviewsAdmin();
@@ -370,12 +393,10 @@ window.deleteReview = async (id) => {
 window.saveReviewReply = async (id) => {
     const textarea = document.getElementById('reply-' + id);
     if (!textarea) return;
-
     const { error } = await _supabase
         .from('reviews')
         .update({ admin_reply: textarea.value.trim() })
         .eq('id', id);
-
     if (error) alert('Ошибка сохранения ответа: ' + error.message);
     else alert('Ответ сохранён. Он появится на сайте под отзывом.');
 };
@@ -385,6 +406,312 @@ window.toggleReviewVerified = async (id, checked) => {
         .from('reviews')
         .update({ verified: checked })
         .eq('id', id);
-
     if (error) alert('Ошибка сохранения: ' + error.message);
 };
+
+// ===== 7. СТАТИСТИКА ПОСЕЩЕНИЙ (НОВАЯ ВЕРСИЯ) =====
+let visitsChart = null;
+let currentPeriod = 30;
+
+async function renderStatsAdmin() {
+    try {
+        const { data: allVisits, error } = await _supabase
+            .from('visits')
+            .select('visited_at, page, referrer')
+            .order('visited_at', { ascending: false });
+
+        if (error) {
+            console.error('Ошибка загрузки статистики:', error);
+            return;
+        }
+
+        if (!allVisits || allVisits.length === 0) {
+            showEmptyStats();
+            return;
+        }
+
+        const now = new Date();
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const yesterdayStart = new Date(todayStart);
+        yesterdayStart.setDate(yesterdayStart.getDate() - 1);
+        const weekAgo = new Date(todayStart);
+        weekAgo.setDate(weekAgo.getDate() - 7);
+        const monthAgo = new Date(todayStart);
+        monthAgo.setDate(monthAgo.getDate() - 30);
+        const prevWeekStart = new Date(todayStart);
+        prevWeekStart.setDate(prevWeekStart.getDate() - 14);
+        const prevMonthStart = new Date(todayStart);
+        prevMonthStart.setDate(prevMonthStart.getDate() - 60);
+
+        let today = 0, yesterday = 0, week = 0, month = 0, prevWeek = 0, prevMonth = 0;
+
+        allVisits.forEach(v => {
+            const d = new Date(v.visited_at);
+            if (d >= todayStart) today++;
+            if (d >= yesterdayStart && d < todayStart) yesterday++;
+            if (d >= weekAgo) week++;
+            if (d >= monthAgo) month++;
+            if (d >= prevWeekStart && d < weekAgo) prevWeek++;
+            if (d >= prevMonthStart && d < monthAgo) prevMonth++;
+        });
+
+        updateStatCard('statToday', today, yesterday, 'дн');
+        updateStatCard('statWeek', week, prevWeek, 'нед');
+        updateStatCard('statMonth', month, prevMonth, 'мес');
+
+        const avgDay = month > 0 ? (month / 30).toFixed(1) : '0';
+        document.getElementById('statAvgDay').textContent = avgDay;
+
+        renderVisitsChart(allVisits, currentPeriod);
+        renderTopPages(allVisits);
+        renderTrafficSources(allVisits);
+        renderWeekdaysChart(allVisits);
+
+    } catch (err) {
+        console.error('Ошибка статистики:', err);
+    }
+}
+
+function updateStatCard(elementId, current, previous, periodLabel) {
+    const valueEl = document.getElementById(elementId);
+    const trendEl = document.getElementById('trend' + elementId.replace('stat', ''));
+
+    if (!valueEl) return;
+    valueEl.textContent = current;
+
+    if (!trendEl || previous === 0) {
+        if (trendEl) trendEl.innerHTML = '<span class="stat-card__trend--neutral">—</span>';
+        return;
+    }
+
+    const change = ((current - previous) / previous) * 100;
+    const isUp = change > 0;
+    const isDown = change < 0;
+    const changePercent = Math.abs(change).toFixed(0);
+
+    if (isUp) {
+        trendEl.innerHTML = `<span class="stat-card__trend--up">↑ ${changePercent}% за ${periodLabel}</span>`;
+    } else if (isDown) {
+        trendEl.innerHTML = `<span class="stat-card__trend--down">↓ ${changePercent}% за ${periodLabel}</span>`;
+    } else {
+        trendEl.innerHTML = '<span class="stat-card__trend--neutral">— без изменений</span>';
+    }
+}
+
+function showEmptyStats() {
+    document.getElementById('statToday').textContent = '0';
+    document.getElementById('statWeek').textContent = '0';
+    document.getElementById('statMonth').textContent = '0';
+    document.getElementById('statAvgDay').textContent = '0';
+    document.getElementById('trendToday').innerHTML = '';
+    document.getElementById('trendWeek').innerHTML = '';
+    document.getElementById('trendMonth').innerHTML = '';
+
+    document.getElementById('topPagesList').innerHTML = '<p style="color: var(--text-soft); text-align: center;">Данных пока нет</p>';
+    document.getElementById('trafficSourcesList').innerHTML = '<p style="color: var(--text-soft); text-align: center;">Данных пока нет</p>';
+    document.getElementById('weekdaysChart').innerHTML = '<p style="color: var(--text-soft); text-align: center;">Данных пока нет</p>';
+}
+
+function renderVisitsChart(allVisits, days = 30) {
+    const daysData = {};
+    const now = new Date();
+
+    for (let i = days - 1; i >= 0; i--) {
+        const d = new Date(now);
+        d.setDate(d.getDate() - i);
+        const key = d.toISOString().split('T')[0];
+        daysData[key] = 0;
+    }
+
+    allVisits.forEach(v => {
+        const key = new Date(v.visited_at).toISOString().split('T')[0];
+        if (key in daysData) {
+            daysData[key]++;
+        }
+    });
+
+    const labels = Object.keys(daysData).map(date => {
+        const d = new Date(date);
+        return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+    });
+    const values = Object.values(daysData);
+
+    const ctx = document.getElementById('visitsChart');
+    if (!ctx) return;
+
+    if (visitsChart) {
+        visitsChart.destroy();
+    }
+
+    visitsChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Посещения',
+                data: values,
+                borderColor: '#6B2F3C',
+                backgroundColor: 'rgba(107, 47, 60, 0.1)',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.3,
+                pointBackgroundColor: '#6B2F3C',
+                pointRadius: 3,
+                pointHoverRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#1F2428',
+                    titleColor: '#F7F3EC',
+                    bodyColor: '#F7F3EC',
+                    padding: 12,
+                    cornerRadius: 8,
+                    callbacks: {
+                        label: (ctx) => `Посещений: ${ctx.parsed.y}`
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1,
+                        color: '#5B5F63',
+                        precision: 0
+                    },
+                    grid: { color: 'rgba(0,0,0,0.05)' }
+                },
+                x: {
+                    ticks: {
+                        color: '#5B5F63',
+                        maxRotation: 45,
+                        minRotation: 0
+                    },
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+}
+
+function renderTopPages(allVisits) {
+    const container = document.getElementById('topPagesList');
+    if (!container) return;
+
+    const pageCounts = {};
+    allVisits.forEach(v => {
+        const page = v.page || 'index';
+        pageCounts[page] = (pageCounts[page] || 0) + 1;
+    });
+
+    const sorted = Object.entries(pageCounts).sort((a, b) => b[1] - a[1]);
+    const total = allVisits.length;
+    const maxCount = sorted[0]?.[1] || 1;
+
+    const pageNames = {
+        'index': 'Главная',
+        'reviews': 'Отзывы',
+        'privacy': 'Политика'
+    };
+
+    container.innerHTML = sorted.map(([page, count]) => {
+        const percent = Math.round((count / total) * 100);
+        const barWidth = Math.round((count / maxCount) * 100);
+        const name = pageNames[page] || page;
+
+        return `
+            <div class="analytics-item">
+                <div class="analytics-item__top">
+                    <span class="analytics-item__label">${name}</span>
+                    <span class="analytics-item__value">${count} (${percent}%)</span>
+                </div>
+                <div class="analytics-bar__track">
+                    <div class="analytics-bar__fill" style="width: ${barWidth}%"></div>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function renderTrafficSources(allVisits) {
+    const container = document.getElementById('trafficSourcesList');
+    if (!container) return;
+
+    const sources = {
+        'Напрямую': 0,
+        'Поиск': 0,
+        'VK': 0,
+        'MAX': 0,
+        'Другое': 0
+    };
+
+    allVisits.forEach(v => {
+        const ref = (v.referrer || '').toLowerCase();
+        if (!ref) {
+            sources['Напрямую']++;
+        } else if (ref.includes('vk.') || ref.includes('vk.com')) {
+            sources['VK']++;
+        } else if (ref.includes('max.') || ref.includes('max.ru')) {
+            sources['MAX']++;
+        } else if (ref.includes('google') || ref.includes('yandex') || ref.includes('яндекс')) {
+            sources['Поиск']++;
+        } else {
+            sources['Другое']++;
+        }
+    });
+
+    const sorted = Object.entries(sources).sort((a, b) => b[1] - a[1]);
+    const total = allVisits.length;
+    const maxCount = sorted[0]?.[1] || 1;
+
+    container.innerHTML = sorted.map(([source, count]) => {
+        const percent = Math.round((count / total) * 100);
+        const barWidth = Math.round((count / maxCount) * 100);
+
+        return `
+            <div class="analytics-item">
+                <div class="analytics-item__top">
+                    <span class="analytics-item__label">${source}</span>
+                    <span class="analytics-item__value">${count} (${percent}%)</span>
+                </div>
+                <div class="analytics-bar__track">
+                    <div class="analytics-bar__fill" style="width: ${barWidth}%"></div>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function renderWeekdaysChart(allVisits) {
+    const container = document.getElementById('weekdaysChart');
+    if (!container) return;
+
+    const weekdays = [0, 0, 0, 0, 0, 0, 0];
+    const weekdayNames = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+
+    allVisits.forEach(v => {
+        const day = new Date(v.visited_at).getDay();
+        weekdays[day]++;
+    });
+
+    const maxCount = Math.max(...weekdays) || 1;
+
+    container.innerHTML = `
+        <div class="weekdays-chart">
+            ${weekdays.map((count, index) => {
+                const height = Math.round((count / maxCount) * 100);
+                return `
+                    <div class="weekday-item">
+                        <div class="weekday-bar" style="height: ${height}%" data-value="${count}"></div>
+                        <div class="weekday-label">${weekdayNames[index]}</div>
+                    </div>
+                `;
+            }).join('')}
+        </div>
+    `;
+}

@@ -32,6 +32,85 @@
     const ratingPicker = document.getElementById('ratingPicker');
     const toast = document.getElementById('toast');
 
+    // ===== ЗАГРУЗКА ФОТО К ОТЗЫВУ =====
+const photoInput = document.getElementById('reviewPhotoInput');
+const photoPreview = document.getElementById('photoPreview');
+const photoPreviewImg = document.getElementById('photoPreviewImg');
+const photoRemoveBtn = document.getElementById('photoRemoveBtn');
+const photoError = document.getElementById('photoError');
+const MAX_PHOTO_SIZE = 5 * 1024 * 1024; // 5 МБ
+let selectedPhotoFile = null; // сюда кладём выбранный файл
+
+// Показать или скрыть ошибку загрузки
+function showPhotoError(message) {
+    if (!photoError) return;
+    photoError.textContent = message || '';
+    photoError.classList.toggle('active', Boolean(message));
+}
+
+// Полный сброс состояния фото
+function resetPhotoState() {
+    selectedPhotoFile = null;
+    if (photoInput) photoInput.value = '';
+    if (photoPreview) photoPreview.hidden = true;
+    if (photoPreviewImg) photoPreviewImg.src = '';
+    showPhotoError('');
+}
+
+// Клиент выбрал файл — проверяем и показываем превью
+if (photoInput) {
+    photoInput.addEventListener('change', () => {
+        const file = photoInput.files && photoInput.files[0];
+        if (!file) { resetPhotoState(); return; }
+
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        if (!allowedTypes.includes(file.type)) {
+            showPhotoError('Можно прикрепить только фото: JPG, PNG или WebP.');
+            resetPhotoState();
+            return;
+        }
+        if (file.size > MAX_PHOTO_SIZE) {
+            showPhotoError('Фото слишком большое. Максимум 5 МБ.');
+            resetPhotoState();
+            return;
+        }
+
+        selectedPhotoFile = file;
+        showPhotoError('');
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            if (photoPreviewImg) photoPreviewImg.src = e.target.result;
+            if (photoPreview) photoPreview.hidden = false;
+        };
+        reader.readAsDataURL(file);
+    });
+}
+
+// Кнопка «✕» — убрать выбранное фото
+if (photoRemoveBtn) {
+    photoRemoveBtn.addEventListener('click', resetPhotoState);
+}
+
+// Загрузка файла в Supabase Storage → возвращаем публичную ссылку
+async function uploadReviewPhoto(file) {
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+    const uniqueName = 'review_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+
+    const { error: uploadError } = await client
+        .storage
+        .from('review-photos')
+        .upload(uniqueName, file, { cacheControl: '3600', upsert: false });
+
+    if (uploadError) throw new Error('Не удалось загрузить фото. Попробуйте ещё раз.');
+
+    const { data } = client
+        .storage
+        .from('review-photos')
+        .getPublicUrl(uniqueName);
+
+    return data.publicUrl;
+}
+
     const PAGE_SIZE = 10;
     const MIN_WORDS = 15;
 
@@ -255,6 +334,12 @@
                         <button class="review-card__more" type="button">Читать полностью</button>
                     ` : ''}
 
+                    ${rev.photo_url ? `
+    <a href="${escapeHTML(rev.photo_url)}" target="_blank" rel="noopener" class="review-card__photo">
+        <img src="${escapeHTML(rev.photo_url)}" alt="Фото от клиента" loading="lazy">
+    </a>
+` : ''}
+
                     ${reply ? `
                         <div class="review-card__reply">
                             <strong>Ответ ателье</strong>
@@ -323,15 +408,16 @@
     }
 
     function resetFormState() {
-        reviewForm?.reset();
-        setRatingPicker(5);
-        if (wordCountDisplay) wordCountDisplay.textContent = `0 / ${MIN_WORDS} слов`;
-        if (wordProgressBar) wordProgressBar.style.width = '0%';
-        if (reviewError) {
-            reviewError.textContent = '';
-            reviewError.classList.remove('active');
-        }
+    reviewForm?.reset();
+    setRatingPicker(5);
+    if (wordCountDisplay) wordCountDisplay.textContent = `0 / ${MIN_WORDS} слов`;
+    if (wordProgressBar) wordProgressBar.style.width = '0%';
+    if (reviewError) {
+        reviewError.textContent = '';
+        reviewError.classList.remove('active');
     }
+    resetPhotoState(); // ← сбрасываем и фото
+}
 
     function openModal() {
         if (!reviewModal) return;
@@ -438,14 +524,34 @@
             submitBtn.disabled = true;
         }
 
-        const { error } = await client
-            .from('reviews')
-            .insert([{
-                name,
-                text,
-                rating: selectedRating,
-                status: 'published'
-            }]);
+        // Если выбрали фото — сначала грузим его в облако
+let photoUrl = null;
+if (selectedPhotoFile) {
+    if (submitBtn) submitBtn.textContent = 'Загрузка фото...';
+    try {
+        photoUrl = await uploadReviewPhoto(selectedPhotoFile);
+    } catch (uploadErr) {
+        if (reviewError) {
+            reviewError.textContent = uploadErr.message;
+            reviewError.classList.add('active');
+        }
+        if (submitBtn) {
+            submitBtn.textContent = originalText;
+            submitBtn.disabled = false;
+        }
+        return; // прерываем отправку отзыва
+    }
+}
+
+const { error } = await client
+    .from('reviews')
+    .insert([{
+        name,
+        text,
+        rating: selectedRating,
+        status: 'published',
+        photo_url: photoUrl // ← сюда пишем ссылку на фото (или null, если фото нет)
+    }]);
 
         if (error) {
             if (reviewError) {
