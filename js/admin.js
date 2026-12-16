@@ -684,22 +684,25 @@ function renderTrafficSources(allVisits) {
         'Поиск': 0,
         'VK': 0,
         'MAX': 0,
+        'Telegram': 0,
         'Другое': 0
     };
 
     allVisits.forEach(v => {
         const ref = (v.referrer || '').toLowerCase();
-        if (!ref) {
-            sources['Напрямую']++;
-        } else if (ref.includes('vk.') || ref.includes('vk.com')) {
-            sources['VK']++;
-        } else if (ref.includes('max.') || ref.includes('max.ru')) {
-            sources['MAX']++;
-        } else if (ref.includes('google') || ref.includes('yandex') || ref.includes('яндекс')) {
-            sources['Поиск']++;
-        } else {
-            sources['Другое']++;
-        }
+        if (ref.includes('vk.') || ref.includes('vk.com')) {
+    sources['VK']++;
+} else if (ref.includes('max') || ref.includes('max.ru')) {
+    sources['MAX']++;
+} else if (ref.includes('telegram') || ref.includes('t.me')) {
+    sources['Telegram']++;
+} else if (ref.includes('google') || ref.includes('yandex') || ref.includes('яндекс')) {
+    sources['Поиск']++;
+} else if (ref) {
+    sources['Другое']++;
+} else {
+    sources['Напрямую']++;
+}
     });
 
     const sorted = Object.entries(sources).sort((a, b) => b[1] - a[1]);

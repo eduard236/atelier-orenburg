@@ -482,7 +482,7 @@ document.addEventListener('DOMContentLoaded', () => {
             _supabase.from('visits').insert([{
                 page: pageName,
                 user_agent: navigator.userAgent.substring(0, 255), // обрезаем, чтобы не было слишком длинно
-                referrer: document.referrer.substring(0, 255) || null
+                referrer: (new URLSearchParams(window.location.search).get('utm_source') || document.referrer || null).substring(0, 255)
             }]).then(({ error }) => {
                 if (error) {
                     console.warn('[Аналитика] Ошибка записи:', error.message);
