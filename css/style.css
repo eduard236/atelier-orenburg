@@ -2874,6 +2874,105 @@ section {
     object-fit: cover;
 }
 
+/* ===== ПОЛОСА ДОВЕРИЯ (TRUST BAR) ===== */
+.trust-bar {
+    background-color: var(--accent);
+    padding: 28px 0;
+    position: relative;
+    overflow: hidden;
+}
+/* Декоративные круги на фоне — для «живости» */
+.trust-bar::before,
+.trust-bar::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.04);
+    pointer-events: none;
+}
+.trust-bar::before {
+    width: 200px;
+    height: 200px;
+    top: -80px;
+    right: 10%;
+}
+.trust-bar::after {
+    width: 140px;
+    height: 140px;
+    bottom: -60px;
+    left: 5%;
+}
+.trust-bar__inner {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    position: relative;
+    z-index: 1;
+}
+.trust-bar__icon {
+    flex-shrink: 0;
+    width: 56px;
+    height: 56px;
+    color: var(--brass-soft); /* латунный цвет — как акцент */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.trust-bar__icon svg {
+    width: 100%;
+    height: 100%;
+}
+.trust-bar__content {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.trust-bar__title {
+    font-family: var(--font-serif);
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--text-ivory);
+    line-height: 1.2;
+    letter-spacing: -0.005em;
+}
+.trust-bar__subtitle {
+    font-size: 0.9rem;
+    color: var(--text-ivory-dim);
+    line-height: 1.4;
+}
+
+/* Адаптив для планшетов */
+@media (max-width: 768px) {
+    .trust-bar {
+        padding: 24px 0;
+    }
+    .trust-bar__inner {
+        gap: 16px;
+    }
+    .trust-bar__icon {
+        width: 44px;
+        height: 44px;
+    }
+    .trust-bar__title {
+        font-size: 1.25rem;
+    }
+    .trust-bar__subtitle {
+        font-size: 0.85rem;
+    }
+}
+
+/* Адаптив для маленьких экранов */
+@media (max-width: 480px) {
+    .trust-bar__inner {
+        flex-direction: column;
+        text-align: center;
+        gap: 12px;
+    }
+    .trust-bar__title {
+        font-size: 1.15rem;
+    }
+}
+
 /* Адаптив */
 @media (max-width: 768px) {
     .photo-upload__hint {
