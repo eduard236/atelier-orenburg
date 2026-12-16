@@ -502,3 +502,119 @@ document.addEventListener('DOMContentLoaded', () => {
         clearTimeout(timer);
     });
 })();
+
+// ===== АНАЛИТИКА: УМНЫЙ ЗАСЧЁТ ПОСЕЩЕНИЙ =====
+(() => {
+    // ===== НАСТРОЙКИ =====
+    const VISIT_DELAY_MS = 5000;           // ждём 5 секунд перед засчётом
+    const SESSION_TIMEOUT_MS = 30 * 60 * 1000; // 30 минут — длительность сессии
+    
+    // Ключи для localStorage
+    const KEY_VISITOR_ID = 'atelier_visitor_id';
+    const KEY_LAST_VISIT = 'atelier_last_visit';
+    const KEY_FIRST_VISIT = 'atelier_first_visit';
+    
+    /**
+     * Генерирует уникальный ID посетителя
+     * Использует crypto.randomUUID() если браузер поддерживает, иначе fallback
+     */
+    function generateVisitorId() {
+        if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+            return crypto.randomUUID();
+        }
+        // Fallback для старых браузеров
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+            const r = Math.random() * 16 | 0;
+            const v = c === 'x' ? r : (r & 0x3 | 0x8);
+            return v.toString(16);
+        });
+    }
+    
+    /**
+     * Получает или создаёт visitor_id для этого браузера
+     */
+    function getOrCreateVisitorId() {
+        let id = localStorage.getItem(KEY_VISITOR_ID);
+        if (!id) {
+            id = generateVisitorId();
+            localStorage.setItem(KEY_VISITOR_ID, id);
+        }
+        return id;
+    }
+    
+    /**
+     * Определяет, новая ли это сессия
+     * Возвращает: { isNewSession: boolean, isFirstEver: boolean }
+     */
+    function checkSession() {
+        const now = Date.now();
+        const lastVisit = parseInt(localStorage.getItem(KEY_LAST_VISIT), 10);
+        let firstVisit = parseInt(localStorage.getItem(KEY_FIRST_VISIT), 10);
+        
+        // Если first_visit ещё не записан — это самый первый визит
+        const isFirstEver = !firstVisit;
+        if (isFirstEver) {
+            firstVisit = now;
+            localStorage.setItem(KEY_FIRST_VISIT, firstVisit.toString());
+        }
+        
+        // Проверяем, прошла ли сессия
+        const isNewSession = !lastVisit || (now - lastVisit) > SESSION_TIMEOUT_MS;
+        
+        return { isNewSession, isFirstEver };
+    }
+    
+    /**
+     * Обновляет время последнего визита
+     */
+    function updateLastVisit() {
+        localStorage.setItem(KEY_LAST_VISIT, Date.now().toString());
+    }
+    
+    // ===== ЗАПУСК =====
+    const timer = setTimeout(() => {
+        try {
+            const { isNewSession, isFirstEver } = checkSession();
+            
+            // Если это та же сессия (человек просто обновил страницу) — ничего не делаем
+            if (!isNewSession) {
+                console.log('[Аналитика] Та же сессия, пропускаем');
+                return;
+            }
+            
+            // Это новая сессия — засчитываем
+            const visitorId = getOrCreateVisitorId();
+            const page = window.location.pathname.split('/').pop() || 'index';
+            const pageName = page.replace('.html', '') || 'index';
+            
+            // Отправляем в Supabase
+            _supabase.from('visits').insert([{
+                page: pageName,
+                visitor_id: visitorId,
+                is_new: isFirstEver, // true если человек у нас впервые
+                referrer: document.referrer.substring(0, 255) || null
+            }]).then(({ error }) => {
+                if (error) {
+                    console.warn('[Аналитика] Ошибка:', error.message);
+                } else {
+                    console.log('[Аналитика] Сессия засчитана:', {
+                        visitor: visitorId.substring(0, 8) + '...',
+                        isNew: isFirstEver,
+                        page: pageName
+                    });
+                }
+            });
+            
+            // Обновляем время последнего визита
+            updateLastVisit();
+            
+        } catch (e) {
+            console.warn('[Аналитика] Ошибка:', e);
+        }
+    }, VISIT_DELAY_MS);
+    
+    // Если пользователь закрыл вкладку раньше 5 секунд — отменяем
+    window.addEventListener('beforeunload', () => {
+        clearTimeout(timer);
+    });
+})();

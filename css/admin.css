@@ -861,3 +861,30 @@
         gap: 12px;
     }
 }
+
+/* ===== НОВЫЕ И ВЕРНУВШИЕСЯ ПОСЕТИТЕЛИ ===== */
+.stat-card--new {
+    background: linear-gradient(135deg, #2e7d32 0%, #1b5e20 100%);
+    border-color: #2e7d32;
+    color: #fff;
+}
+.stat-card--new .stat-card__label,
+.stat-card--new .stat-card__hint {
+    color: rgba(255, 255, 255, 0.85);
+}
+.stat-card--new .stat-card__value {
+    color: #fff;
+}
+
+.stat-card--returning {
+    background: linear-gradient(135deg, #1565c0 0%, #0d47a1 100%);
+    border-color: #1565c0;
+    color: #fff;
+}
+.stat-card--returning .stat-card__label,
+.stat-card--returning .stat-card__hint {
+    color: rgba(255, 255, 255, 0.85);
+}
+.stat-card--returning .stat-card__value {
+    color: #fff;
+}

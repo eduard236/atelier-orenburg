@@ -409,27 +409,29 @@ window.toggleReviewVerified = async (id, checked) => {
     if (error) alert('Ошибка сохранения: ' + error.message);
 };
 
-// ===== 7. СТАТИСТИКА ПОСЕЩЕНИЙ (НОВАЯ ВЕРСИЯ) =====
+// ===== СТАТИСТИКА ПОСЕЩЕНИЙ (УМНАЯ ВЕРСИЯ) =====
 let visitsChart = null;
 let currentPeriod = 30;
 
 async function renderStatsAdmin() {
     try {
+        // Получаем ВСЕ посещения
         const { data: allVisits, error } = await _supabase
             .from('visits')
-            .select('visited_at, page, referrer')
+            .select('visited_at, page, referrer, visitor_id, is_new')
             .order('visited_at', { ascending: false });
-
+        
         if (error) {
             console.error('Ошибка загрузки статистики:', error);
             return;
         }
-
+        
         if (!allVisits || allVisits.length === 0) {
             showEmptyStats();
             return;
         }
-
+        
+        // ===== СЧИТАЕМ ПЕРИОДЫ =====
         const now = new Date();
         const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const yesterdayStart = new Date(todayStart);
@@ -442,31 +444,64 @@ async function renderStatsAdmin() {
         prevWeekStart.setDate(prevWeekStart.getDate() - 14);
         const prevMonthStart = new Date(todayStart);
         prevMonthStart.setDate(prevMonthStart.getDate() - 60);
-
+        
+        // Счётчики для СЕССИЙ (все записи)
         let today = 0, yesterday = 0, week = 0, month = 0, prevWeek = 0, prevMonth = 0;
-
+        
+        // Счётчики для УНИКАЛЬНЫХ посетителей (по visitor_id)
+        const uniqueVisitorsMonth = new Set();
+        const uniqueVisitorsPrevMonth = new Set();
+        const newVisitorsMonth = new Set();
+        const returningVisitorsMonth = new Set();
+        
         allVisits.forEach(v => {
             const d = new Date(v.visited_at);
+            
+            // Сессии по периодам
             if (d >= todayStart) today++;
             if (d >= yesterdayStart && d < todayStart) yesterday++;
             if (d >= weekAgo) week++;
             if (d >= monthAgo) month++;
             if (d >= prevWeekStart && d < weekAgo) prevWeek++;
             if (d >= prevMonthStart && d < monthAgo) prevMonth++;
+            
+            // Уникальные посетители (собираем ID в Set — он сам убирает дубли)
+            if (v.visitor_id) {
+                if (d >= monthAgo) uniqueVisitorsMonth.add(v.visitor_id);
+                if (d >= prevMonthStart && d < monthAgo) uniqueVisitorsPrevMonth.add(v.visitor_id);
+                
+                // Новые vs вернувшиеся (только за последние 30 дней)
+                if (d >= monthAgo) {
+                    if (v.is_new) {
+                        newVisitorsMonth.add(v.visitor_id);
+                    } else {
+                        returningVisitorsMonth.add(v.visitor_id);
+                    }
+                }
+            }
         });
-
+        
+        // ===== ВЫВОДИМ В КАРТОЧКИ =====
         updateStatCard('statToday', today, yesterday, 'дн');
         updateStatCard('statWeek', week, prevWeek, 'нед');
         updateStatCard('statMonth', month, prevMonth, 'мес');
-
+        
+        // Среднее в день за последние 30 дней
         const avgDay = month > 0 ? (month / 30).toFixed(1) : '0';
         document.getElementById('statAvgDay').textContent = avgDay;
-
+        
+        // Новые и вернувшиеся (уникальные посетители, не сессии!)
+        const newCount = newVisitorsMonth.size;
+        const returningCount = returningVisitorsMonth.size;
+        document.getElementById('statNew').textContent = newCount;
+        document.getElementById('statReturning').textContent = returningCount;
+        
+        // ===== ГРАФИК И АНАЛИТИКА =====
         renderVisitsChart(allVisits, currentPeriod);
         renderTopPages(allVisits);
         renderTrafficSources(allVisits);
         renderWeekdaysChart(allVisits);
-
+        
     } catch (err) {
         console.error('Ошибка статистики:', err);
     }
@@ -475,20 +510,20 @@ async function renderStatsAdmin() {
 function updateStatCard(elementId, current, previous, periodLabel) {
     const valueEl = document.getElementById(elementId);
     const trendEl = document.getElementById('trend' + elementId.replace('stat', ''));
-
+    
     if (!valueEl) return;
     valueEl.textContent = current;
-
+    
     if (!trendEl || previous === 0) {
         if (trendEl) trendEl.innerHTML = '<span class="stat-card__trend--neutral">—</span>';
         return;
     }
-
+    
     const change = ((current - previous) / previous) * 100;
     const isUp = change > 0;
     const isDown = change < 0;
     const changePercent = Math.abs(change).toFixed(0);
-
+    
     if (isUp) {
         trendEl.innerHTML = `<span class="stat-card__trend--up">↑ ${changePercent}% за ${periodLabel}</span>`;
     } else if (isDown) {
@@ -503,10 +538,12 @@ function showEmptyStats() {
     document.getElementById('statWeek').textContent = '0';
     document.getElementById('statMonth').textContent = '0';
     document.getElementById('statAvgDay').textContent = '0';
+    document.getElementById('statNew').textContent = '0';
+    document.getElementById('statReturning').textContent = '0';
     document.getElementById('trendToday').innerHTML = '';
     document.getElementById('trendWeek').innerHTML = '';
     document.getElementById('trendMonth').innerHTML = '';
-
+    
     document.getElementById('topPagesList').innerHTML = '<p style="color: var(--text-soft); text-align: center;">Данных пока нет</p>';
     document.getElementById('trafficSourcesList').innerHTML = '<p style="color: var(--text-soft); text-align: center;">Данных пока нет</p>';
     document.getElementById('weekdaysChart').innerHTML = '<p style="color: var(--text-soft); text-align: center;">Данных пока нет</p>';
