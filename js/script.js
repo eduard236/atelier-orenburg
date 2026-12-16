@@ -618,3 +618,66 @@ document.addEventListener('DOMContentLoaded', () => {
         clearTimeout(timer);
     });
 })();
+
+// ===== ЛАЙТБОКС: ОТКРЫТИЕ ФОТО НА ВЕСЬ ЭКРАН =====
+(() => {
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightboxImg');
+    const lightboxCaption = document.getElementById('lightboxCaption');
+    const lightboxCloseBtn = document.getElementById('lightboxCloseBtn');
+    const lightboxBackdrop = document.getElementById('lightboxBackdrop');
+
+    // Если элементов нет (например, на другой странице) — выходим
+    if (!lightbox || !lightboxImg) return;
+
+    // Открыть лайтбокс: берём src и alt из кликнутых фото
+    function openLightbox(src, altText) {
+        lightboxImg.src = src;
+        lightboxImg.alt = altText || '';
+        if (lightboxCaption) lightboxCaption.textContent = altText || '';
+        lightbox.classList.add('active');
+        lightbox.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden'; // блокируем скролл страницы
+    }
+
+    // Закрыть лайтбокс
+    function closeLightbox() {
+        lightbox.classList.remove('active');
+        lightbox.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';        // возвращаем скролл
+        // Чистим src, чтобы фото не грузилось в фоне, когда окно закрыто
+        setTimeout(() => { lightboxImg.src = ''; }, 300);
+    }
+
+    // Вешаем клик на все фото свитеров (делегирование — надёжно, даже если фото добавятся)
+    document.addEventListener('click', (e) => {
+        const photo = e.target.closest('.sweaters__photo');
+        if (photo) {
+            openLightbox(photo.src, photo.alt);
+        }
+    });
+
+    // Крестик
+    if (lightboxCloseBtn) {
+        lightboxCloseBtn.addEventListener('click', closeLightbox);
+    }
+
+    // Клик по тёмному фону (не по фото!)
+    if (lightboxBackdrop) {
+        lightboxBackdrop.addEventListener('click', closeLightbox);
+    }
+
+    // Клик по самому фото — НЕ закрываем (останавливаем всплытие)
+    if (lightboxImg) {
+        lightboxImg.addEventListener('click', (e) => {
+            e.stopPropagation();
+        });
+    }
+
+    // Клавиша Escape
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && lightbox.classList.contains('active')) {
+            closeLightbox();
+        }
+    });
+})();
