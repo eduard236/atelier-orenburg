@@ -112,7 +112,7 @@ async function uploadReviewPhoto(file) {
 }
 
     const PAGE_SIZE = 10;
-    const MIN_WORDS = 15;
+    const MIN_WORDS = 5;
 
     let allReviews = [];
     let filteredReviews = [];
