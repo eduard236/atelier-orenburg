@@ -464,6 +464,11 @@ document.addEventListener('DOMContentLoaded', () => {
     
     const timer = setTimeout(() => {
         try {
+            // Не считаем посещения админа
+        if (localStorage.getItem('site_admin') === 'true') {
+            console.log('[Аналитика] 👤 Админ — посещение не засчитано');
+            return;
+        }
             // Проверяем: а не засчитывали ли мы уже посещение недавно?
             const lastVisit = localStorage.getItem('atelier_last_visit');
             const now = Date.now();
@@ -574,6 +579,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // ===== ЗАПУСК =====
     const timer = setTimeout(() => {
         try {
+                    // Не считаем посещения админа
+        if (localStorage.getItem('site_admin') === 'true') {
+            console.log('[Аналитика] 👤 Админ — посещение не засчитано');
+            return;
+        }
             const { isNewSession, isFirstEver } = checkSession();
             
             // Если это та же сессия (человек просто обновил страницу) — ничего не делаем
