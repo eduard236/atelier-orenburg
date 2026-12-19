@@ -681,3 +681,31 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 })();
+
+// ===== ИСКЛЮЧЕНИЕ АДМИНА ИЗ СТАТИСТИКИ =====
+// "Волшебная ссылка": добавь ?admin=eduard2026 к адресу сайта
+// Пример: atelie-orenburg.ru/?admin=eduard2026
+
+(function() {
+    // Проверяем, есть ли "волшебный" параметр в адресе
+    const urlParams = new URLSearchParams(window.location.search);
+    const adminKey = urlParams.get('admin');
+    
+    // Если параметр совпадает с нашим секретным ключом — ставим метку
+    if (adminKey === 'eduard2026') {
+        localStorage.setItem('site_admin', 'true');
+        console.log('✅ Режим админа включён. Ваши посещения не считаются.');
+    }
+    
+    // Функция проверки: является ли текущий пользователь админом?
+    window.isAdmin = function() {
+        return localStorage.getItem('site_admin') === 'true';
+    };
+    
+    // Функция для сброса (если нужно снова считать свои посещения)
+    // Вызови в консоли браузера: clearAdmin()
+    window.clearAdmin = function() {
+        localStorage.removeItem('site_admin');
+        console.log('❌ Режим админа выключен.');
+    };
+})();
