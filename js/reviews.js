@@ -188,13 +188,6 @@ async function uploadReviewPhoto(file) {
     function renderEmpty() {
         if (!reviewsContainer) return;
         reviewsContainer.innerHTML = `
-            <div class="reviews-empty" style="column-span: all;">
-                <svg class="reviews-empty__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                </svg>
-                <div class="reviews-empty__title">Здесь пока тихо</div>
-                <p style="margin-bottom:18px;">Расскажите о вашем заказе — это поможет другим клиентам.</p>
-                <button class="btn btn--primary" data-open-review type="button">Оставить первый отзыв</button>
             </div>
         `;
     }
