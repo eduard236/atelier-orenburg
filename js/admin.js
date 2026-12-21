@@ -31,11 +31,13 @@ async function renderPriceAdmin() {
 
         if (error) throw error;
 
-        categories.forEach(cat => {
-            if (cat.items) {
-                cat.items.sort((a, b) => a.id - b.id);
-            }
-        });
+        if (categories) {
+            categories.forEach(cat => {
+                if (cat.items) {
+                    cat.items.sort((a, b) => a.id - b.id);
+                }
+            });
+        }
 
         list.innerHTML = '';
 
@@ -62,10 +64,10 @@ async function renderPriceAdmin() {
                             <tbody>
                                 ${itemsList.map((item) => `
                                     <tr>
-                                        <td><input type="text" class="admin-input" value="${item.name}" onchange="updateItemName(${item.id}, this.value)"></td>
-                                        <td><input type="text" class="admin-input admin-input--price" value="${item.price}" onchange="updateItemPrice(${item.id}, this.value)"></td>
+                                        <td><input type="text" class="admin-input" value="${escapeAdminHTML(item.name)}" onchange="updateItemName('${item.id}', this.value)"></td>
+                                        <td><input type="text" class="admin-input admin-input--price" value="${escapeAdminHTML(item.price)}" onchange="updateItemPrice('${item.id}', this.value)"></td>
                                         <td>
-                                            <button class="admin-icon-btn admin-icon-btn--delete" onclick="deleteItem(${item.id})">
+                                            <button class="admin-icon-btn admin-icon-btn--delete" onclick="deleteItem('${item.id}')">
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                                             </button>
                                         </td>
@@ -73,12 +75,7 @@ async function renderPriceAdmin() {
                                 `).join('')}
                             </tbody>
                         </table>
-                                ${itemsList.map((item) => `
-                                    <tr>
-                                        <td><input type="text" class="admin-input" value="${escapeAdminHTML(item.name)}" onchange="updateItemName('${item.id}', this.value)"></td>
-                                        <td><input type="text" class="admin-input admin-input--price" value="${escapeAdminHTML(item.price)}" onchange="updateItemPrice('${item.id}', this.value)"></td>
-                                        <td>
-                                            <button class="admin-icon-btn admin-icon-btn--delete" onclick="deleteItem('${item.id}')">
+                        <button class="admin-btn admin-btn--text" style="margin-top: 16px;" onclick="addItem('${cat.id}')">+ Добавить строку</button>
                     </div>
                 </div>
             `;
