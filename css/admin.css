@@ -855,7 +855,8 @@
         width: 100%;
         justify-content: center;
     }
-    .admin-card__header {
+    .stats-analytics-grid .admin-card__header,
+    #tab-stats .admin-card:has(.period-switcher) .admin-card__header {
         flex-direction: column;
         align-items: flex-start;
         gap: 12px;

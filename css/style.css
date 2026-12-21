@@ -469,8 +469,10 @@ section {
 }
 .sweaters__photo {
     width: 100%;
-    height: 240px;
-    object-fit: cover; /* заполняем рамку, края обрезаем, не растягиваем */
+    height: auto;
+    aspect-ratio: 4 / 5;          /* портретная пропорция под вертикальные фото */
+    object-fit: cover;
+    object-position: center 20%;  /* оставляем голову и воротник в кадре */
     border-radius: 14px;
     border: 1px solid var(--border);
     box-shadow: var(--shadow-soft);
@@ -480,6 +482,11 @@ section {
 .sweaters__photo:hover {
     transform: scale(1.02);
     box-shadow: var(--shadow-card);
+}
+.sweaters__photo:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 14px;
 }
 
 /* Контент справа */
@@ -662,17 +669,6 @@ section {
     .sweaters__gallery {
         grid-template-columns: 1fr; /* фото друг под другом */
     }
-    .sweaters__photo {
-        height: 200px;
-    }
-}
-
-.sweaters__note {
-    margin-top: 20px;
-    font-size: 0.875rem;
-    color: var(--text-soft);
-    font-style: italic;
-    line-height: 1.5;
 }
 
 /* ===== КАК ЗАКАЗАТЬ ===== */
@@ -1257,13 +1253,6 @@ section {
     height: 18px;
 }
 
-.footer__bottom {
-    border-top: 1px solid rgba(247, 243, 236, 0.12);
-    margin-top: 40px;
-    padding-top: 24px;
-    text-align: center;
-}
-
 .footer__bottom p {
     font-size: 13px;
     color: var(--text-ivory-dim);
@@ -1545,8 +1534,10 @@ section {
         display: none;
     }
 
-    .burger {
+        .burger {
         display: flex;
+        position: relative;
+        z-index: 101;   /* выше меню (.nav у него z-index: 99) */
     }
 
     .nav {
@@ -1636,6 +1627,16 @@ section {
         width: 100%;
     }
 
+        .sweaters__btn-wrapper {
+        width: 100%;
+        align-self: stretch;
+    }
+    .sweaters__menu {
+        width: 100%;
+        left: 0;
+        transform: none;
+    }
+
     /* Шаги */
     .steps {
         grid-template-columns: 1fr;
@@ -1721,12 +1722,6 @@ section {
 
     .section-divider svg {
         margin: 0 16px;
-    }
-
-        /* Подвал на телефоне */
-    .footer__grid {
-        grid-template-columns: 1fr;
-        gap: 32px;
     }
     
     .footer {
@@ -2134,53 +2129,10 @@ section {
     background-color: var(--bg-soft);
 }
 
-/* Показываем крестик только на телефонах */
-@media (max-width: 768px) {
-    .nav__close {
-        display: block;
-    }
-}
-
 /* Активная ссылка в меню */
 .nav__link.active {
     color: var(--accent);
     font-weight: 600;
-}
-
-/* Кнопка закрытия мобильного меню (по умолчанию скрыта на ПК) */
-.nav__close {
-    display: none;
-}
-
-@media (max-width: 768px) {
-    .reviews-page {
-        padding: 48px 0;
-    }
-    .reviews-grid {
-        grid-template-columns: 1fr;
-        gap: 16px;
-    }
-    .review-card {
-        padding: 20px;
-    }
-    .nav__close {
-        display: flex;
-        position: absolute;
-        top: 20px;
-        right: 20px;
-        width: 44px;
-        height: 44px;
-        align-items: center;
-        justify-content: center;
-        background: none;
-        border: none;
-        color: var(--text);
-        cursor: pointer;
-    }
-    .nav__close svg {
-        width: 24px;
-        height: 24px;
-    }
 }
 
 /* ===== ОТЗЫВЫ — НОВАЯ ВЕРСИЯ ===== */

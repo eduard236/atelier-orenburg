@@ -276,9 +276,11 @@ async function renderPriceOnMainSite() {
         .order('id', { ascending: true });
 
     if (error) {
-        console.error('Ошибка загрузки прайса:', error);
-        return;
-    }
+    console.error('Ошибка загрузки прайса:', error);
+    priceContainer.innerHTML = '<p style="text-align:center; color: var(--text-muted); padding: 20px 0;">Не удалось загрузить прайс. Позвоните нам — назовём цены.</p>';
+    return;
+}
+if (!categories) return;
 
         // Сортируем услуги внутри каждой категории по их ID (по возрастанию)
     categories.forEach(cat => {
@@ -328,24 +330,47 @@ async function renderPriceOnMainSite() {
 }
 
 // Запускаем отрисовку
-renderPriceOnMainSite();
+renderPriceOnMainSite().catch(e => console.warn('Ошибка загрузки прайса:', e));
 
 // ===== ДИНАМИЧЕСКИЕ УСЛУГИ И ТЕКСТЫ НА ГЛАВНОЙ =====
 function renderDynamicContent() {
-    // 1. Обновляем тексты
-    const textsData = JSON.parse(localStorage.getItem('atelier_texts')) || defaultTextsData;
+    const defaultsTexts =
+        (typeof defaultTextsData !== 'undefined' && defaultTextsData) ? defaultTextsData : {};
+
+    let textsData = defaultsTexts;
+    try {
+        const saved = JSON.parse(localStorage.getItem('atelier_texts') || 'null');
+        if (saved && typeof saved === 'object') {
+            textsData = { ...defaultsTexts, ...saved };
+        }
+    } catch (e) {
+        console.warn('Ошибка чтения atelier_texts:', e);
+    }
+
     const heroTitleEl = document.querySelector('.hero__title');
     const heroSubEl = document.querySelector('.hero__subtitle');
-    
-    if (heroTitleEl) heroTitleEl.innerHTML = textsData.heroTitle;
-    if (heroSubEl) heroSubEl.textContent = textsData.heroSubtitle;
 
-    // 2. Обновляем услуги (карточки)
-    const servicesData = JSON.parse(localStorage.getItem('atelier_services')) || defaultServicesData;
+    if (heroTitleEl && textsData.heroTitle) heroTitleEl.innerHTML = textsData.heroTitle;
+    if (heroSubEl && textsData.heroSubtitle) heroSubEl.textContent = textsData.heroSubtitle;
+
+    const defaultsServices =
+        (typeof defaultServicesData !== 'undefined' && Array.isArray(defaultServicesData))
+            ? defaultServicesData
+            : [];
+
+    let servicesData = defaultsServices;
+    try {
+        const saved = JSON.parse(localStorage.getItem('atelier_services') || 'null');
+        if (Array.isArray(saved) && saved.length) {
+            servicesData = saved;
+        }
+    } catch (e) {
+        console.warn('Ошибка чтения atelier_services:', e);
+    }
+
     const servicesGrid = document.querySelector('.services__grid');
-    
+
     if (servicesGrid && servicesData.length > 0) {
-        // Берем иконки из старого хардкода, чтобы они не пропали
         const defaultIcons = [
             '<rect x="3" y="6" width="18" height="12" rx="4"/><path d="M6 9c1 1 1 5 0 6"/><path d="M18 9c-1 1-1 5 0 6"/>',
             '<path d="M2 18V7"/><path d="M22 18v-5a3 3 0 0 0-3-3H10v8"/><path d="M2 16h20"/><path d="M6 10v3"/>',
@@ -390,7 +415,14 @@ async function renderContactsOnSite() {
     // Берем данные из базы
     const { data } = await _supabase.from('settings').select('value').eq('key', 'contacts').single();
     if (data && data.value) {
-        contactsData = JSON.parse(data.value);
+        try {
+            const parsed = JSON.parse(data.value);
+            if (parsed && typeof parsed === 'object') {
+                contactsData = { ...contactsData, ...parsed };
+            }
+        } catch (e) {
+            console.warn('Ошибка чтения контактов из БД:', e);
+        }
     }
 
     // 1. Меняем телефоны в шапке
@@ -421,11 +453,14 @@ async function renderContactsOnSite() {
     }
     
     const floatPhone = document.querySelector('.floating-menu__link[href^="tel:"]');
-    if(floatPhone) floatPhone.href = 'tel:' + contactsData.phoneMain.replace(/[^0-9+]/g, '');
+    if (floatPhone) floatPhone.href = 'tel:' + contactsData.phoneMain.replace(/[^0-9+]/g, '');
+
+    const ctaPhone = document.querySelector('.cta-btn--phone');
+    if (ctaPhone) ctaPhone.href = 'tel:' + contactsData.phoneMain.replace(/[^0-9+]/g, '');
 }
 
 // Запускаем
-renderContactsOnSite();
+renderContactsOnSite().catch(e => console.warn('Ошибка загрузки контактов:', e));
 
 // ===== КАРТА: ВЫБОР ПРИЛОЖЕНИЯ НА МОБИЛЬНЫХ =====
 document.addEventListener('DOMContentLoaded', () => {
@@ -502,6 +537,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const timer = setTimeout(() => {
         try {
+                    // Не считаем посещения админа
+        if (localStorage.getItem('site_admin') === 'true') {
+            console.log('[Аналитика] 👤 Админ — посещение не засчитано');
+            return;
+        }
             const { isNewSession, isFirstEver } = checkSession();
             if (!isNewSession) return; // Та же сессия — пропускаем
 
@@ -567,6 +607,19 @@ document.addEventListener('DOMContentLoaded', () => {
             openLightbox(photo.src, photo.alt);
         }
     });
+
+    document.addEventListener('keydown', (e) => {
+    const photo = document.activeElement;
+    if (
+        photo &&
+        photo.classList &&
+        photo.classList.contains('sweaters__photo') &&
+        (e.key === 'Enter' || e.key === ' ')
+    ) {
+        e.preventDefault();
+        openLightbox(photo.src, photo.alt);
+    }
+});
 
     // Крестик
     if (lightboxCloseBtn) {

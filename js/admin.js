@@ -49,9 +49,9 @@ async function renderPriceAdmin() {
             const catHTML = `
                 <div class="admin-card">
                     <div class="admin-card__header">
-                        <input type="text" class="admin-input admin-input--category-title" value="${cat.title}" onchange="updateCategoryName(${cat.id}, this.value)">
+                        <input type="text" class="admin-input admin-input--category-title" value="${escapeAdminHTML(cat.title)}" onchange="updateCategoryName('${cat.id}', this.value)">
                         <div class="admin-card__actions">
-                            <button class="admin-icon-btn admin-icon-btn--delete" onclick="deleteCategory(${cat.id})">
+                            <button class="admin-icon-btn admin-icon-btn--delete" onclick="deleteCategory('${cat.id}')">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                             </button>
                         </div>
@@ -73,7 +73,12 @@ async function renderPriceAdmin() {
                                 `).join('')}
                             </tbody>
                         </table>
-                        <button class="admin-btn admin-btn--text" style="margin-top: 16px;" onclick="addItem(${cat.id})">+ Добавить строку</button>
+                                ${itemsList.map((item) => `
+                                    <tr>
+                                        <td><input type="text" class="admin-input" value="${escapeAdminHTML(item.name)}" onchange="updateItemName('${item.id}', this.value)"></td>
+                                        <td><input type="text" class="admin-input admin-input--price" value="${escapeAdminHTML(item.price)}" onchange="updateItemPrice('${item.id}', this.value)"></td>
+                                        <td>
+                                            <button class="admin-icon-btn admin-icon-btn--delete" onclick="deleteItem('${item.id}')">
                     </div>
                 </div>
             `;
@@ -145,25 +150,41 @@ const defaultContacts = {
 let contactsData = defaultContacts;
 
 async function renderSettingsAdmin() {
-    const { data } = await _supabase.from('settings').select('value').eq('key', 'contacts').single();
-    if (data && data.value) {
-        contactsData = JSON.parse(data.value);
+    try {
+        const { data } = await _supabase
+            .from('settings')
+            .select('value')
+            .eq('key', 'contacts')
+            .single();
+
+        if (data && data.value) {
+            try {
+                const parsed = JSON.parse(data.value);
+                if (parsed && typeof parsed === 'object') {
+                    contactsData = { ...defaultContacts, ...parsed };
+                }
+            } catch (e) {
+                console.warn('Ошибка чтения контактов из БД:', e);
+            }
+        }
+    } catch (e) {
+        console.warn('Ошибка загрузки настроек:', e);
     }
 
     const phoneMain = document.getElementById('settingPhoneMain');
-    if (phoneMain) phoneMain.value = contactsData.phoneMain;
+    if (phoneMain) phoneMain.value = contactsData.phoneMain || '';
 
     const phoneAdd = document.getElementById('settingPhoneAdd');
-    if (phoneAdd) phoneAdd.value = contactsData.phoneAdd;
+    if (phoneAdd) phoneAdd.value = contactsData.phoneAdd || '';
 
     const address = document.getElementById('settingAddress');
-    if (address) address.value = contactsData.address.replace(/<br>/g, '\n');
+    if (address) address.value = (contactsData.address || '').replace(/<br>/g, '\n');
 
     const maxLink = document.getElementById('settingMaxLink');
-    if (maxLink) maxLink.value = contactsData.maxLink;
+    if (maxLink) maxLink.value = contactsData.maxLink || '';
 
     const vkLink = document.getElementById('settingVkLink');
-    if (vkLink) vkLink.value = contactsData.vkLink;
+    if (vkLink) vkLink.value = contactsData.vkLink || '';
 }
 
 document.getElementById('savePasswordBtn').addEventListener('click', async () => {
@@ -331,10 +352,10 @@ async function renderReviewsAdmin() {
                     <div class="review-admin-actions">
                         <label class="review-admin-verified">
                             <input type="checkbox" ${rev.verified ? 'checked' : ''}
-                                   onchange="toggleReviewVerified(${rev.id}, this.checked)">
+                                   onchange="toggleReviewVerified('${rev.id}', this.checked)">
                             Проверенный
                         </label>
-                        <button class="admin-icon-btn admin-icon-btn--delete" onclick="deleteReview(${rev.id}, ${rev.photo_url ? `'${rev.photo_url}'` : 'null'})" title="Удалить отзыв">
+                        <button class="admin-icon-btn admin-icon-btn--delete" onclick="deleteReview('${rev.id}', ${rev.photo_url ? `'${rev.photo_url}'` : 'null'})">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <polyline points="3 6 5 6 21 6"/>
                                 <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
@@ -360,7 +381,7 @@ async function renderReviewsAdmin() {
                               rows="2"
                               style="background:var(--bg-soft); border:1px solid var(--border);">${escapeAdminHTML(rev.admin_reply || '')}</textarea>
                     <button class="admin-btn admin-btn--primary" style="margin-top:8px; padding:8px 12px;"
-                            onclick="saveReviewReply(${rev.id})">Сохранить ответ</button>
+                            onclick="saveReviewReply('${rev.id}')">Сохранить ответ</button>
                 </div>
             </div>
         `;
@@ -411,7 +432,7 @@ window.toggleReviewVerified = async (id, checked) => {
 
 // ===== СТАТИСТИКА ПОСЕЩЕНИЙ (УМНАЯ ВЕРСИЯ) =====
 let visitsChart = null;
-let currentPeriod = 30;
+let currentPeriod = 7;
 
 async function renderStatsAdmin() {
     try {
@@ -492,7 +513,7 @@ async function renderStatsAdmin() {
         
         // Новые и вернувшиеся (уникальные посетители, не сессии!)
         const newCount = newVisitorsMonth.size;
-        const returningCount = returningVisitorsMonth.size;
+        const returningCount = [...returningVisitorsMonth].filter(id => !newVisitorsMonth.has(id)).length;
         document.getElementById('statNew').textContent = newCount;
         document.getElementById('statReturning').textContent = returningCount;
         
