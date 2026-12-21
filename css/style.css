@@ -1177,13 +1177,6 @@ section {
     line-height: 1.6;
 }
 
-.footer__grid {
-    display: grid;
-    grid-template-columns: 1.4fr 1fr 1fr;
-    gap: 40px;
-    text-align: left;
-}
-
 .footer__logo {
     font-family: var(--font-serif);
     font-size: 1.5rem;
@@ -2148,132 +2141,6 @@ section {
     }
 }
 
-/* ===== СТРАНИЦА ОТЗЫВОВ ===== */
-.reviews-page {
-    padding: 64px 0 96px;
-    min-height: 70vh;
-}
-
-.reviews-header {
-    text-align: center;
-    margin-bottom: 48px;
-}
-
-.reviews-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 24px;
-}
-
-.review-card {
-    background-color: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 32px;
-    box-shadow: var(--shadow-soft);
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-}
-
-.review-card__header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid var(--border-divider);
-    padding-bottom: 16px;
-}
-
-.review-card__name {
-    font-family: var(--font-serif);
-    font-size: 1.25rem;
-    font-weight: 600;
-    color: var(--text);
-}
-
-.review-card__date {
-    font-size: 13px;
-    color: var(--text-soft);
-}
-
-.review-card__text {
-    font-size: 15px;
-    color: var(--text-muted);
-    line-height: 1.7;
-}
-
-/* Адаптив для отзывов */
-@media (max-width: 768px) {
-    .reviews-grid {
-        grid-template-columns: 1fr;
-    }
-    .reviews-header h1 {
-        font-size: 1.75rem;
-    }
-}
-
-/* ===== СТРАНИЦА ОТЗЫВОВ ===== */
-.reviews-page {
-    padding: 96px 0;
-    background-color: var(--bg);
-    min-height: 60vh;
-}
-
-.reviews-header {
-    margin-bottom: 48px;
-}
-
-.reviews-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 24px;
-}
-
-.review-card {
-    background-color: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 28px;
-    box-shadow: var(--shadow-soft);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.review-card:hover {
-    border-color: var(--brass);
-    box-shadow: var(--shadow-card);
-}
-
-.review-card__header {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 16px;
-    margin-bottom: 16px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--border-divider);
-}
-
-.review-card__name {
-    font-family: var(--font-serif);
-    font-size: 1.25rem;
-    font-weight: 600;
-    color: var(--text);
-}
-
-.review-card__date {
-    font-size: 13px;
-    color: var(--text-soft);
-    white-space: nowrap;
-}
-
-.review-card__text {
-    font-size: 15px;
-    color: var(--text-muted);
-    line-height: 1.7;
-    white-space: pre-wrap;
-    word-break: break-word;
-}
-
 /* Активная ссылка в меню */
 .nav__link.active {
     color: var(--accent);
@@ -3162,4 +3029,64 @@ section {
         bottom: 16px;
         font-size: 13px;
     }
+}
+
+/* =========================================================
+   СТИЛИ ПОЛЕЙ В МОДАЛКЕ ОТЗЫВОВ (добавлено 22.12.2026)
+   ========================================================= */
+
+/* 1. Все подписи (label) в форме отзыва — ставим сверху.
+      Браузерный label по умолчанию inline, из-за чего "Ваш отзыв"
+      вставал слева от поля. display:block возвращает его наверх. */
+#reviewForm label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--text);
+}
+
+/* 2. Текстовое поле отзыва (textarea) — убираем браузерный
+      моноширинный вид, делаем в стиле сайта: мягкая рамка,
+      отступы, скругление, шрифт Manrope. */
+#reviewForm textarea {
+    display: block;
+    width: 100%;
+    min-height: 90px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background-color: var(--surface);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.6;
+    resize: vertical; /* тянуть можно только вниз, не вширь */
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* 3. Фокус (клик в поле) — акцентная винная рамка + мягкая подсветка,
+      как у поля имени. Это сигнал пользователю: "поле активно". */
+#reviewForm textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(107, 47, 60, 0.1);
+}
+
+/* 4. Подсказка внутри поля ("Расскажите о вашем заказе...") —
+      делаем мягким серым, а не чёрным. */
+#reviewForm textarea::placeholder {
+    color: var(--text-soft);
+}
+
+/* 5. Декоративный штрих: тонкая латунная линия под заголовком модалки.
+      Вписывается в дизайн-систему сайта (ivory + вино + латунь). */
+#reviewModal .modal__title::after {
+    content: '';
+    display: block;
+    width: 48px;
+    height: 2px;
+    margin-top: 14px;
+    background-color: var(--brass);
+    border-radius: 2px;
 }

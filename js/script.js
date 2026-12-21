@@ -456,88 +456,27 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 
-// ===== АНАЛИТИКА: ЗАСЧЁТ ПОСЕЩЕНИЙ =====
+// ===== АНАЛИТИКА: УМНЫЙ ЗАСЧЁТ ПОСЕЩЕНИЙ (ЕДИНСТВЕННЫЙ) =====
 (() => {
-    // Ждём 5 секунд, потом засчитываем посещение
-    const VISIT_DELAY_MS = 5000; // 5 секунд
-    const DEDUPE_INTERVAL_MS = 30 * 60 * 1000; // 30 минут — защита от F5
-    
-    const timer = setTimeout(() => {
-        try {
-            // Не считаем посещения админа
-        if (localStorage.getItem('site_admin') === 'true') {
-            console.log('[Аналитика] 👤 Админ — посещение не засчитано');
-            return;
-        }
-            // Проверяем: а не засчитывали ли мы уже посещение недавно?
-            const lastVisit = localStorage.getItem('atelier_last_visit');
-            const now = Date.now();
-            
-            if (lastVisit && (now - parseInt(lastVisit, 10)) < DEDUPE_INTERVAL_MS) {
-                // Прошло меньше 30 минут — не засчитываем
-                console.log('[Аналитика] Посещение уже засчитано недавно, пропускаем');
-                return;
-            }
-            
-            // Определяем, на какой странице мы сейчас
-            const page = window.location.pathname.split('/').pop() || 'index';
-            const pageName = page.replace('.html', '') || 'index';
-            
-            // Отправляем данные в Supabase
-            _supabase.from('visits').insert([{
-                page: pageName,
-                user_agent: navigator.userAgent.substring(0, 255), // обрезаем, чтобы не было слишком длинно
-                referrer: (new URLSearchParams(window.location.search).get('utm_source') || document.referrer || null).substring(0, 255)
-            }]).then(({ error }) => {
-                if (error) {
-                    console.warn('[Аналитика] Ошибка записи:', error.message);
-                } else {
-                    console.log('[Аналитика] Посещение засчитано:', pageName);
-                    // Запоминаем время посещения
-                    localStorage.setItem('atelier_last_visit', now.toString());
-                }
-            });
-        } catch (e) {
-            console.warn('[Аналитика] Ошибка:', e);
-        }
-    }, VISIT_DELAY_MS);
-    
-    // Если пользователь закрыл вкладку раньше 5 секунд — отменяем таймер
-    window.addEventListener('beforeunload', () => {
-        clearTimeout(timer);
-    });
-})();
-
-// ===== АНАЛИТИКА: УМНЫЙ ЗАСЧЁТ ПОСЕЩЕНИЙ =====
-(() => {
-    // ===== НАСТРОЙКИ =====
-    const VISIT_DELAY_MS = 5000;           // ждём 5 секунд перед засчётом
+    const VISIT_DELAY_MS = 5000;              // ждём 5 секунд перед засчётом
     const SESSION_TIMEOUT_MS = 30 * 60 * 1000; // 30 минут — длительность сессии
-    
-    // Ключи для localStorage
     const KEY_VISITOR_ID = 'atelier_visitor_id';
     const KEY_LAST_VISIT = 'atelier_last_visit';
     const KEY_FIRST_VISIT = 'atelier_first_visit';
-    
-    /**
-     * Генерирует уникальный ID посетителя
-     * Использует crypto.randomUUID() если браузер поддерживает, иначе fallback
-     */
+
+    // Генерирует уникальный ID посетителя
     function generateVisitorId() {
         if (typeof crypto !== 'undefined' && crypto.randomUUID) {
             return crypto.randomUUID();
         }
-        // Fallback для старых браузеров
         return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
             const r = Math.random() * 16 | 0;
             const v = c === 'x' ? r : (r & 0x3 | 0x8);
             return v.toString(16);
         });
     }
-    
-    /**
-     * Получает или создаёт visitor_id для этого браузера
-     */
+
+    // Получает или создаёт visitor_id
     function getOrCreateVisitorId() {
         let id = localStorage.getItem(KEY_VISITOR_ID);
         if (!id) {
@@ -546,87 +485,49 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         return id;
     }
-    
-    /**
-     * Определяет, новая ли это сессия
-     * Возвращает: { isNewSession: boolean, isFirstEver: boolean }
-     */
+
+    // Определяет, новая ли это сессия
     function checkSession() {
         const now = Date.now();
         const lastVisit = parseInt(localStorage.getItem(KEY_LAST_VISIT), 10);
         let firstVisit = parseInt(localStorage.getItem(KEY_FIRST_VISIT), 10);
-        
-        // Если first_visit ещё не записан — это самый первый визит
         const isFirstEver = !firstVisit;
         if (isFirstEver) {
             firstVisit = now;
             localStorage.setItem(KEY_FIRST_VISIT, firstVisit.toString());
         }
-        
-        // Проверяем, прошла ли сессия
         const isNewSession = !lastVisit || (now - lastVisit) > SESSION_TIMEOUT_MS;
-        
         return { isNewSession, isFirstEver };
     }
-    
-    /**
-     * Обновляет время последнего визита
-     */
-    function updateLastVisit() {
-        localStorage.setItem(KEY_LAST_VISIT, Date.now().toString());
-    }
-    
-    // ===== ЗАПУСК =====
+
     const timer = setTimeout(() => {
         try {
-                    // Не считаем посещения админа
-        if (localStorage.getItem('site_admin') === 'true') {
-            console.log('[Аналитика] 👤 Админ — посещение не засчитано');
-            return;
-        }
             const { isNewSession, isFirstEver } = checkSession();
-            
-            // Если это та же сессия (человек просто обновил страницу) — ничего не делаем
-            if (!isNewSession) {
-                console.log('[Аналитика] Та же сессия, пропускаем');
-                return;
-            }
-            
-            // Это новая сессия — засчитываем
+            if (!isNewSession) return; // Та же сессия — пропускаем
+
             const visitorId = getOrCreateVisitorId();
             const page = window.location.pathname.split('/').pop() || 'index';
             const pageName = page.replace('.html', '') || 'index';
-            
-            // Отправляем в Supabase
+
             _supabase.from('visits').insert([{
                 page: pageName,
                 visitor_id: visitorId,
-                is_new: isFirstEver, // true если человек у нас впервые
+                is_new: isFirstEver,
                 referrer: document.referrer.substring(0, 255) || null
             }]).then(({ error }) => {
-                if (error) {
-                    console.warn('[Аналитика] Ошибка:', error.message);
+                if (!error) {
+                    localStorage.setItem(KEY_LAST_VISIT, Date.now().toString());
+                    console.log('[Аналитика] Сессия засчитана:', { visitor: visitorId.substring(0, 8) + '...', isNew: isFirstEver, page: pageName });
                 } else {
-                    console.log('[Аналитика] Сессия засчитана:', {
-                        visitor: visitorId.substring(0, 8) + '...',
-                        isNew: isFirstEver,
-                        page: pageName
-                    });
+                    console.warn('[Аналитика] Ошибка записи:', error.message);
                 }
             });
-            
-            // Обновляем время последнего визита
-            updateLastVisit();
-            
         } catch (e) {
             console.warn('[Аналитика] Ошибка:', e);
         }
     }, VISIT_DELAY_MS);
-    
-    // Если пользователь закрыл вкладку раньше 5 секунд — отменяем
-    window.addEventListener('beforeunload', () => {
-        clearTimeout(timer);
-    });
+
+    window.addEventListener('beforeunload', () => clearTimeout(timer));
 })();
 
 // ===== ЛАЙТБОКС: ОТКРЫТИЕ ФОТО НА ВЕСЬ ЭКРАН =====
