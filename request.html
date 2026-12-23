@@ -55,8 +55,8 @@
         <div class="container">
             <h1 class="section-title request-page__title">Оставить заявку на звонок</h1>
                         <p class="request-page__lead" id="requestLead">
-                Оставьте имя и телефон — перезвоним в удобное для вас время.<br>
-                Звоним ежедневно до 21:00. Если оставили заявку после 21:00 — позвоним в течение дня или когда вам удобно.
+                Оставьте имя, телефон и выберите день — перезвоним в удобное для вас время.<br>
+                Мастерская: ПН–СБ с 11:00 до 17:00 (ВС — выходной). Телефонные звонки: ежедневно с 11:00 до 21:00.
             </p>
 
             <div class="request-layout">
@@ -74,15 +74,28 @@
                         </div>
 
                         <div class="request-field">
-                            <label class="request-label" for="requestTime">Когда удобно позвонить</label>
-                            <select id="requestTime" name="preferred_time" class="request-input request-select">
-                                <option value="Любое время">Любое время (11:00–21:00)</option>
-                            </select>
+                            <label class="request-label" for="requestDate">Дата звонка *</label>
+                            <input type="date" id="requestDate" name="date" class="request-input" required>
+                            <div class="request-hint">Выберите день, когда вам удобно принять звонок</div>
+                        </div>
+
+                        <div class="request-field">
+                            <span class="request-label">Время звонка *</span>
+                            <div class="time-mode-group">
+                                <label class="time-mode-option">
+                                    <input type="radio" name="time_mode" value="any" checked>
+                                    <span>В течение дня (11:00–21:00)</span>
+                                </label>
+                                <label class="time-mode-option">
+                                    <input type="radio" name="time_mode" value="custom">
+                                    <span>Указать своё время</span>
+                                </label>
+                            </div>
                         </div>
 
                         <div class="request-field" id="requestCustomTimeField" hidden>
-                            <label class="request-label" for="requestCustomTime">Напишите удобное время *</label>
-                            <input type="text" id="requestCustomTime" class="request-input" placeholder="Например: завтра в 14:30 или в пятницу после 18:00" maxlength="100">
+                            <label class="request-label" for="requestCustomTime">Желаемое время звонка (с 11:00 до 21:00) *</label>
+                            <input type="time" id="requestCustomTime" class="request-input" min="11:00" max="21:00" step="300">
                         </div>
 
                         <div class="request-field">
@@ -116,7 +129,7 @@
                         <div class="request-success__icon" aria-hidden="true">✓</div>
                         <h2 class="request-success__title">Спасибо! Заявка принята</h2>
                         <p class="request-success__text" id="requestSuccessText">
-                            Перезвоним на указанный номер в течение дня (ежедневно с 11:00 до 21:00) или в выбраное удобное вами время.
+                            Перезвоним на указанный номер в выбранный день (в пределах 11:00–21:00).
                         </p>
                         <button type="button" class="btn btn--secondary" id="requestAgainBtn">Оставить ещё одну заявку</button>
                     </div>
