@@ -218,6 +218,27 @@ document.getElementById('saveContactsBtn').addEventListener('click', async () =>
     }
 });
 
+// ===== СБРОС КОНТАКТОВ ДО ЗАВОДСКИХ =====
+document.getElementById('resetAllBtn').addEventListener('click', async () => {
+    if (!confirm('Точно сбросить ВСЁ до заводских настроек?')) return;
+
+    const { error } = await _supabase
+        .from('settings')
+        .upsert(
+            { key: 'contacts', value: JSON.stringify(defaultContacts) },
+            { onConflict: 'key' }
+        );
+
+    if (error) {
+        alert('Ошибка сброса: ' + error.message);
+        return;
+    }
+
+    contactsData = { ...defaultContacts };
+    renderSettingsAdmin();
+    alert('Контакты сброшены до заводских. Прайс и пароль сбрасываются вручную в базе данных.');
+});
+
 // ===== 5. ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК =====
 document.addEventListener('DOMContentLoaded', () => {
     const navLinks = document.querySelectorAll('.admin-nav__link');
@@ -352,7 +373,7 @@ async function renderReviewsAdmin() {
                                    onchange="toggleReviewVerified('${rev.id}', this.checked)">
                             Проверенный
                         </label>
-                        <button class="admin-icon-btn admin-icon-btn--delete" onclick="deleteReview('${rev.id}', ${rev.photo_url ? `'${rev.photo_url}'` : 'null'})">
+                        <button class="admin-icon-btn admin-icon-btn--delete" onclick="deleteReview('${rev.id}', ${rev.photo_url ? `'${escapeAdminHTML(rev.photo_url)}'` : 'null'})">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <polyline points="3 6 5 6 21 6"/>
                                 <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
@@ -366,8 +387,8 @@ async function renderReviewsAdmin() {
                     </p>
                     ${rev.photo_url ? `
     <div style="margin-bottom:14px;">
-        <a href="${rev.photo_url}" target="_blank" rel="noopener" style="display:inline-block;">
-            <img src="${rev.photo_url}" alt="Фото клиента" style="max-height:160px; border-radius:10px; border:1px solid var(--border); display:block;">
+        <a href="${escapeAdminHTML(rev.photo_url)}" target="_blank" rel="noopener" target="_blank" rel="noopener" style="display:inline-block;">
+            <img src="${escapeAdminHTML(rev.photo_url)}" alt="Фото клиента" alt="Фото клиента" style="max-height:160px; border-radius:10px; border:1px solid var(--border); display:block;">
         </a>
     </div>
 ` : ''}

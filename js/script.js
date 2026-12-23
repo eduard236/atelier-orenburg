@@ -469,7 +469,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     const geoUrl = mapLink.getAttribute('href');
-    const webUrl = 'https://yandex.ru/maps/-/CXDtM0jn'; // fallback для ПК
+    const webUrl = geoUrl;
 
     mapLink.addEventListener('click', (e) => {
         if (isMobile) {

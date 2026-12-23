@@ -186,11 +186,14 @@ async function uploadReviewPhoto(file) {
     }
 
     function renderEmpty() {
-        if (!reviewsContainer) return;
-        reviewsContainer.innerHTML = `
-            </div>
-        `;
-    }
+    if (!reviewsContainer) return;
+    reviewsContainer.innerHTML = `
+        <div class="reviews-empty">
+            <div class="reviews-empty__title">Отзывов пока нет</div>
+            <p>Станьте первым — оставьте отзыв о нашей работе.</p>
+        </div>
+    `;
+}
 
     // ===== СТАТИСТИКА И SEO =====
     function updateStats(reviews) {
