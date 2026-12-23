@@ -427,99 +427,130 @@ window.toggleReviewVerified = async (id, checked) => {
     if (error) alert('Ошибка сохранения: ' + error.message);
 };
 
-// ===== СТАТИСТИКА ПОСЕЩЕНИЙ (УМНАЯ ВЕРСИЯ) =====
+// ===== СТАТИСТИКА ПОСЕЩЕНИЙ (ТОЧНАЯ: СЕССИИ + ПРОСМОТРЫ) =====
 let visitsChart = null;
 let currentPeriod = 7;
 
+function isSessionStart(v) {
+    // Старые записи без поля (null/undefined) считаем стартом сессии
+    return v.is_session_start !== false;
+}
+
+async function fetchAllVisitsSince(sinceISO) {
+    const PAGE_SIZE = 1000;
+    let allVisits = [];
+    let from = 0;
+
+    while (true) {
+        const { data, error } = await _supabase
+            .from('visits')
+            .select('visited_at, page, referrer, visitor_id, is_new, is_session_start')
+            .gte('visited_at', sinceISO)
+            .order('visited_at', { ascending: false })
+            .range(from, from + PAGE_SIZE - 1);
+
+        if (error) throw error;
+        if (!data || data.length === 0) break;
+
+        allVisits = allVisits.concat(data);
+        if (data.length < PAGE_SIZE) break;
+        from += PAGE_SIZE;
+    }
+
+    return allVisits;
+}
+
 async function renderStatsAdmin() {
     try {
-        // Получаем ВСЕ посещения
-        const { data: allVisits, error } = await _supabase
-            .from('visits')
-            .select('visited_at, page, referrer, visitor_id, is_new')
-            .order('visited_at', { ascending: false });
-        
-        if (error) {
-            console.error('Ошибка загрузки статистики:', error);
-            return;
-        }
-        
+        // Берём данные за последние 95 дней (хватает для 90-дневного графика и сравнений)
+        const sinceDate = new Date(Date.now() - 95 * 24 * 60 * 60 * 1000);
+        const allVisits = await fetchAllVisitsSince(sinceDate.toISOString());
+
         if (!allVisits || allVisits.length === 0) {
             showEmptyStats();
             return;
         }
-        
-        // ===== СЧИТАЕМ ПЕРИОДЫ =====
+
+        // Сессии — только строки, где is_session_start !== false
+        const sessionVisits = allVisits.filter(isSessionStart);
+
         const now = new Date();
         const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
         const yesterdayStart = new Date(todayStart);
         yesterdayStart.setDate(yesterdayStart.getDate() - 1);
-        const weekAgo = new Date(todayStart);
-        weekAgo.setDate(weekAgo.getDate() - 7);
-        const monthAgo = new Date(todayStart);
-        monthAgo.setDate(monthAgo.getDate() - 30);
+
+        // 7 дней включая сегодня: дни 0..-6
+        const weekStart = new Date(todayStart);
+        weekStart.setDate(weekStart.getDate() - 6);
+
+        // Предыдущие 7 дней: дни -7..-13
         const prevWeekStart = new Date(todayStart);
-        prevWeekStart.setDate(prevWeekStart.getDate() - 14);
+        prevWeekStart.setDate(prevWeekStart.getDate() - 13);
+
+        // 30 дней включая сегодня: дни 0..-29
+        const monthStart = new Date(todayStart);
+        monthStart.setDate(monthStart.getDate() - 29);
+
+        // Предыдущие 30 дней: дни -30..-59
         const prevMonthStart = new Date(todayStart);
-        prevMonthStart.setDate(prevMonthStart.getDate() - 60);
-        
-        // Счётчики для СЕССИЙ (все записи)
+        prevMonthStart.setDate(prevMonthStart.getDate() - 59);
+
         let today = 0, yesterday = 0, week = 0, month = 0, prevWeek = 0, prevMonth = 0;
-        
-        // Счётчики для УНИКАЛЬНЫХ посетителей (по visitor_id)
-        const uniqueVisitorsMonth = new Set();
-        const uniqueVisitorsPrevMonth = new Set();
-        const newVisitorsMonth = new Set();
-        const returningVisitorsMonth = new Set();
-        
-        allVisits.forEach(v => {
+
+        sessionVisits.forEach(v => {
             const d = new Date(v.visited_at);
-            
-            // Сессии по периодам
+
             if (d >= todayStart) today++;
             if (d >= yesterdayStart && d < todayStart) yesterday++;
-            if (d >= weekAgo) week++;
-            if (d >= monthAgo) month++;
-            if (d >= prevWeekStart && d < weekAgo) prevWeek++;
-            if (d >= prevMonthStart && d < monthAgo) prevMonth++;
-            
-            // Уникальные посетители (собираем ID в Set — он сам убирает дубли)
-            if (v.visitor_id) {
-                if (d >= monthAgo) uniqueVisitorsMonth.add(v.visitor_id);
-                if (d >= prevMonthStart && d < monthAgo) uniqueVisitorsPrevMonth.add(v.visitor_id);
-                
-                // Новые vs вернувшиеся (только за последние 30 дней)
-                if (d >= monthAgo) {
-                    if (v.is_new) {
-                        newVisitorsMonth.add(v.visitor_id);
-                    } else {
-                        returningVisitorsMonth.add(v.visitor_id);
-                    }
-                }
+            if (d >= weekStart) week++;
+            if (d >= monthStart) month++;
+            if (d >= prevWeekStart && d < weekStart) prevWeek++;
+            if (d >= prevMonthStart && d < monthStart) prevMonth++;
+        });
+
+        // Уникальные посетители за 30 дней
+        const uniqueVisitorsMonth = new Set();
+        const newVisitorsMonth = new Set();
+        const returningVisitorsMonth = new Set();
+
+        allVisits.forEach(v => {
+            const d = new Date(v.visited_at);
+            if (!v.visitor_id || d < monthStart) return;
+
+            uniqueVisitorsMonth.add(v.visitor_id);
+            if (v.is_new) {
+                newVisitorsMonth.add(v.visitor_id);
+            } else {
+                returningVisitorsMonth.add(v.visitor_id);
             }
         });
-        
-        // ===== ВЫВОДИМ В КАРТОЧКИ =====
+
+        // Карточки (считают сессии)
         updateStatCard('statToday', today, yesterday, 'дн');
         updateStatCard('statWeek', week, prevWeek, 'нед');
         updateStatCard('statMonth', month, prevMonth, 'мес');
-        
-        // Среднее в день за последние 30 дней
+
         const avgDay = month > 0 ? (month / 30).toFixed(1) : '0';
-        document.getElementById('statAvgDay').textContent = avgDay;
-        
-        // Новые и вернувшиеся (уникальные посетители, не сессии!)
+        const avgEl = document.getElementById('statAvgDay');
+        if (avgEl) avgEl.textContent = avgDay;
+
+        // Новые и вернувшиеся (уникальные посетители за 30 дней)
         const newCount = newVisitorsMonth.size;
-        const returningCount = [...returningVisitorsMonth].filter(id => !newVisitorsMonth.has(id)).length;
-        document.getElementById('statNew').textContent = newCount;
-        document.getElementById('statReturning').textContent = returningCount;
-        
-        // ===== ГРАФИК И АНАЛИТИКА =====
-        renderVisitsChart(allVisits, currentPeriod);
-        renderTopPages(allVisits);
-        renderTrafficSources(allVisits);
-        renderWeekdaysChart(allVisits);
-        
+        const returningCount = [...returningVisitorsMonth]
+            .filter(id => !newVisitorsMonth.has(id)).length;
+
+        const newEl = document.getElementById('statNew');
+        const retEl = document.getElementById('statReturning');
+        if (newEl) newEl.textContent = newCount;
+        if (retEl) retEl.textContent = returningCount;
+
+        // График и блоки
+        renderVisitsChart(sessionVisits, currentPeriod); // график — по сессиям
+        renderTopPages(allVisits);                       // топ страниц — по всем просмотрам
+        renderTrafficSources(sessionVisits);             // источники — по стартам сессий
+        renderWeekdaysChart(sessionVisits);              // дни недели — по сессиям
+
     } catch (err) {
         console.error('Ошибка статистики:', err);
     }
@@ -528,20 +559,20 @@ async function renderStatsAdmin() {
 function updateStatCard(elementId, current, previous, periodLabel) {
     const valueEl = document.getElementById(elementId);
     const trendEl = document.getElementById('trend' + elementId.replace('stat', ''));
-    
+
     if (!valueEl) return;
     valueEl.textContent = current;
-    
+
     if (!trendEl || previous === 0) {
         if (trendEl) trendEl.innerHTML = '<span class="stat-card__trend--neutral">—</span>';
         return;
     }
-    
+
     const change = ((current - previous) / previous) * 100;
     const isUp = change > 0;
     const isDown = change < 0;
     const changePercent = Math.abs(change).toFixed(0);
-    
+
     if (isUp) {
         trendEl.innerHTML = `<span class="stat-card__trend--up">↑ ${changePercent}% за ${periodLabel}</span>`;
     } else if (isDown) {
@@ -552,42 +583,55 @@ function updateStatCard(elementId, current, previous, periodLabel) {
 }
 
 function showEmptyStats() {
-    document.getElementById('statToday').textContent = '0';
-    document.getElementById('statWeek').textContent = '0';
-    document.getElementById('statMonth').textContent = '0';
-    document.getElementById('statAvgDay').textContent = '0';
-    document.getElementById('statNew').textContent = '0';
-    document.getElementById('statReturning').textContent = '0';
-    document.getElementById('trendToday').innerHTML = '';
-    document.getElementById('trendWeek').innerHTML = '';
-    document.getElementById('trendMonth').innerHTML = '';
-    
-    document.getElementById('topPagesList').innerHTML = '<p style="color: var(--text-soft); text-align: center;">Данных пока нет</p>';
-    document.getElementById('trafficSourcesList').innerHTML = '<p style="color: var(--text-soft); text-align: center;">Данных пока нет</p>';
-    document.getElementById('weekdaysChart').innerHTML = '<p style="color: var(--text-soft); text-align: center;">Данных пока нет</p>';
+    const setText = (id, text) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+    };
+    setText('statToday', '0');
+    setText('statWeek', '0');
+    setText('statMonth', '0');
+    setText('statAvgDay', '0');
+    setText('statNew', '0');
+    setText('statReturning', '0');
+
+    ['trendToday', 'trendWeek', 'trendMonth'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = '';
+    });
+
+    ['topPagesList', 'trafficSourcesList', 'weekdaysChart'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = '<p style="color: var(--text-soft); text-align: center;">Данных пока нет</p>';
+    });
 }
 
-function renderVisitsChart(allVisits, days = 30) {
+function getLocalDateKey(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function renderVisitsChart(sessionVisits, days = 30) {
     const daysData = {};
     const now = new Date();
 
     for (let i = days - 1; i >= 0; i--) {
-        const d = new Date(now);
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         d.setDate(d.getDate() - i);
-        const key = d.toISOString().split('T')[0];
-        daysData[key] = 0;
+        daysData[getLocalDateKey(d)] = 0;
     }
 
-    allVisits.forEach(v => {
-        const key = new Date(v.visited_at).toISOString().split('T')[0];
+    sessionVisits.forEach(v => {
+        const key = getLocalDateKey(new Date(v.visited_at));
         if (key in daysData) {
             daysData[key]++;
         }
     });
 
-    const labels = Object.keys(daysData).map(date => {
-        const d = new Date(date);
-        return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+    const labels = Object.keys(daysData).map(key => {
+        const [y, m, d] = key.split('-').map(Number);
+        return new Date(y, m - 1, d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
     });
     const values = Object.values(daysData);
 
@@ -627,7 +671,7 @@ function renderVisitsChart(allVisits, days = 30) {
                     padding: 12,
                     cornerRadius: 8,
                     callbacks: {
-                        label: (ctx) => `Посещений: ${ctx.parsed.y}`
+                        label: (ctx) => `Сессий: ${ctx.parsed.y}`
                     }
                 }
             },
@@ -658,15 +702,13 @@ function renderTopPages(allVisits) {
     const container = document.getElementById('topPagesList');
     if (!container) return;
 
-    const pageCounts = {};
-    allVisits.forEach(v => {
-        const page = v.page || 'index';
-        pageCounts[page] = (pageCounts[page] || 0) + 1;
-    });
+    if (!allVisits || allVisits.length === 0) {
+        container.innerHTML = '<p style="color: var(--text-soft); text-align: center;">Данных пока нет</p>';
+        return;
+    }
 
-    const sorted = Object.entries(pageCounts).sort((a, b) => b[1] - a[1]);
-    const total = allVisits.length;
-    const maxCount = sorted[0]?.[1] || 1;
+    const pageCounts = {};
+    const pageVisitors = {};
 
     const pageNames = {
         'index': 'Главная',
@@ -674,7 +716,28 @@ function renderTopPages(allVisits) {
         'privacy': 'Политика'
     };
 
-    container.innerHTML = sorted.map(([page, count]) => {
+    allVisits.forEach(v => {
+        const page = v.page || 'index';
+        pageCounts[page] = (pageCounts[page] || 0) + 1;
+
+        if (v.visitor_id) {
+            if (!pageVisitors[page]) pageVisitors[page] = new Set();
+            pageVisitors[page].add(v.visitor_id);
+        }
+    });
+
+    const sorted = Object.entries(pageCounts).sort((a, b) => b[1] - a[1]);
+    const total = allVisits.length;
+    const maxCount = sorted[0]?.[1] || 1;
+
+    const legend = `
+        <div style="font-size:11px; color:var(--text-soft); margin-bottom:10px; text-align:right;">
+            просмотры / уник. (доля)
+        </div>
+    `;
+
+    container.innerHTML = legend + sorted.map(([page, count]) => {
+        const unique = pageVisitors[page] ? pageVisitors[page].size : 0;
         const percent = Math.round((count / total) * 100);
         const barWidth = Math.round((count / maxCount) * 100);
         const name = pageNames[page] || page;
@@ -683,7 +746,9 @@ function renderTopPages(allVisits) {
             <div class="analytics-item">
                 <div class="analytics-item__top">
                     <span class="analytics-item__label">${name}</span>
-                    <span class="analytics-item__value">${count} (${percent}%)</span>
+                    <span class="analytics-item__value" title="Просмотры / уникальные посетители (доля от всех просмотров)">
+                        ${count} / ${unique} (${percent}%)
+                    </span>
                 </div>
                 <div class="analytics-bar__track">
                     <div class="analytics-bar__fill" style="width: ${barWidth}%"></div>
@@ -693,9 +758,14 @@ function renderTopPages(allVisits) {
     }).join('');
 }
 
-function renderTrafficSources(allVisits) {
+function renderTrafficSources(sessionVisits) {
     const container = document.getElementById('trafficSourcesList');
     if (!container) return;
+
+    if (!sessionVisits || sessionVisits.length === 0) {
+        container.innerHTML = '<p style="color: var(--text-soft); text-align: center;">Данных пока нет</p>';
+        return;
+    }
 
     const sources = {
         'Напрямую': 0,
@@ -706,25 +776,26 @@ function renderTrafficSources(allVisits) {
         'Другое': 0
     };
 
-    allVisits.forEach(v => {
+    sessionVisits.forEach(v => {
         const ref = (v.referrer || '').toLowerCase();
+
         if (ref.includes('vk.') || ref.includes('vk.com')) {
-    sources['VK']++;
-} else if (ref.includes('max') || ref.includes('max.ru')) {
-    sources['MAX']++;
-} else if (ref.includes('telegram') || ref.includes('t.me')) {
-    sources['Telegram']++;
-} else if (ref.includes('google') || ref.includes('yandex') || ref.includes('яндекс')) {
-    sources['Поиск']++;
-} else if (ref) {
-    sources['Другое']++;
-} else {
-    sources['Напрямую']++;
-}
+            sources['VK']++;
+        } else if (ref.includes('max') || ref.includes('max.ru')) {
+            sources['MAX']++;
+        } else if (ref.includes('telegram') || ref.includes('t.me')) {
+            sources['Telegram']++;
+        } else if (ref.includes('google') || ref.includes('yandex') || ref.includes('яндекс')) {
+            sources['Поиск']++;
+        } else if (ref) {
+            sources['Другое']++;
+        } else {
+            sources['Напрямую']++;
+        }
     });
 
     const sorted = Object.entries(sources).sort((a, b) => b[1] - a[1]);
-    const total = allVisits.length;
+    const total = sessionVisits.length;
     const maxCount = sorted[0]?.[1] || 1;
 
     container.innerHTML = sorted.map(([source, count]) => {
@@ -745,14 +816,19 @@ function renderTrafficSources(allVisits) {
     }).join('');
 }
 
-function renderWeekdaysChart(allVisits) {
+function renderWeekdaysChart(sessionVisits) {
     const container = document.getElementById('weekdaysChart');
     if (!container) return;
+
+    if (!sessionVisits || sessionVisits.length === 0) {
+        container.innerHTML = '<p style="color: var(--text-soft); text-align: center;">Данных пока нет</p>';
+        return;
+    }
 
     const weekdays = [0, 0, 0, 0, 0, 0, 0];
     const weekdayNames = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 
-    allVisits.forEach(v => {
+    sessionVisits.forEach(v => {
         const day = new Date(v.visited_at).getDay();
         weekdays[day]++;
     });
