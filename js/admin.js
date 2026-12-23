@@ -246,9 +246,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const pageTitle = document.getElementById('pageTitle');
     const addCategoryBtn = document.getElementById('addCategoryBtn');
     const saveBarPrice = document.getElementById('saveBarPrice');
+    const requestsFilter = document.getElementById('requestsFilter');
+    if (requestsFilter) {
+        requestsFilter.addEventListener('change', () => renderRequestsAdmin());
+    }
 
     renderPriceAdmin();
     renderSettingsAdmin();
+    updateRequestsBadge();
 
     navLinks.forEach(link => {
         link.addEventListener('click', (e) => {
@@ -268,8 +273,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const titles = {
                 'price': 'Прайс-лист',
                 'reviews': 'Отзывы',
-                'settings': 'Настройки',
-                'stats': 'Статистика'
+                'stats': 'Статистика',
+                'requests': 'Заявки',
+                'settings': 'Настройки'
             };
 
             if (pageTitle) pageTitle.textContent = titles[tabId] || 'Панель управления';
@@ -286,6 +292,9 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             if (tabId === 'stats') {
                 renderStatsAdmin();
+            }
+            if (tabId === 'requests') {
+                renderRequestsAdmin();
             }
         });
     });
@@ -304,7 +313,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ===== ПРАВИЛЬНЫЙ ВЫХОД ИЗ СИСТЕМЫ =====
 const logoutBtns = document.querySelectorAll(
-    '.admin-nav__link--exit, .admin-sidebar__bottom .admin-btn--text'
+    '.admin-nav__link--exit, .admin-sidebar__bottom .admin-btn--text, #settingsLogoutBtn'
 );
 logoutBtns.forEach(btn => {
     btn.addEventListener('click', async (e) => {
@@ -387,8 +396,8 @@ async function renderReviewsAdmin() {
                     </p>
                     ${rev.photo_url ? `
     <div style="margin-bottom:14px;">
-        <a href="${escapeAdminHTML(rev.photo_url)}" target="_blank" rel="noopener" target="_blank" rel="noopener" style="display:inline-block;">
-            <img src="${escapeAdminHTML(rev.photo_url)}" alt="Фото клиента" alt="Фото клиента" style="max-height:160px; border-radius:10px; border:1px solid var(--border); display:block;">
+        <a href="${escapeAdminHTML(rev.photo_url)}" target="_blank" rel="noopener" style="display:inline-block;">
+            <img src="${escapeAdminHTML(rev.photo_url)}" alt="Фото клиента" style="max-height:160px; border-radius:10px; border:1px solid var(--border); display:block;">
         </a>
     </div>
 ` : ''}
@@ -734,7 +743,8 @@ function renderTopPages(allVisits) {
     const pageNames = {
         'index': 'Главная',
         'reviews': 'Отзывы',
-        'privacy': 'Политика'
+        'privacy': 'Политика',
+        'request': 'Заявка'
     };
 
     allVisits.forEach(v => {
@@ -870,3 +880,138 @@ function renderWeekdaysChart(sessionVisits) {
         </div>
     `;
 }
+
+// ===== 7. УПРАВЛЕНИЕ ЗАЯВКАМИ =====
+let requestsCache = [];
+
+async function updateRequestsBadge() {
+    const badge = document.getElementById('requestsBadge');
+    if (!badge) return;
+    const { count, error } = await _supabase
+        .from('requests')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', 'new');
+    if (error) {
+        console.warn('Ошибка подсчёта новых заявок:', error.message);
+        return;
+    }
+    const n = count || 0;
+    if (n > 0) {
+        badge.textContent = n > 99 ? '99+' : String(n);
+        badge.style.display = 'inline-flex';
+    } else {
+        badge.style.display = 'none';
+    }
+}
+
+function renderRequestStatusBadge(status) {
+    const map = {
+        new: ['request-status--new', 'Новая'],
+        read: ['request-status--read', 'Прочитана'],
+        done: ['request-status--done', 'Обработана']
+    };
+    const [cls, label] = map[status] || map.new;
+    return `<span class="request-status ${cls}">${label}</span>`;
+}
+
+async function renderRequestsAdmin() {
+    const container = document.getElementById('requestsAdminList');
+    if (!container) return;
+
+    container.innerHTML = '<p style="padding: 20px; color: #666;">Загрузка заявок...</p>';
+
+    const { data: requests, error } = await _supabase
+        .from('requests')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+    if (error) {
+        container.innerHTML = `<p style="padding:20px; color:red;">Ошибка загрузки: ${escapeAdminHTML(error.message)}</p>`;
+        return;
+    }
+
+    requestsCache = requests || [];
+    const filterEl = document.getElementById('requestsFilter');
+    const filter = filterEl ? filterEl.value : 'all';
+
+    let list = requestsCache;
+    if (filter !== 'all') {
+        list = list.filter(r => r.status === filter);
+    }
+
+    if (!list.length) {
+        container.innerHTML = '<p style="padding:20px; color:#666;">Заявок нет.</p>';
+        return;
+    }
+
+    container.innerHTML = list.map(req => {
+        const date = new Date(req.created_at).toLocaleString('ru-RU');
+        const isNew = req.status === 'new';
+        const safePhone = escapeAdminHTML(req.phone);
+        const phoneHref = 'tel:' + String(req.phone || '').replace(/[^0-9+]/g, '');
+
+        return `
+            <div class="admin-card request-admin-card" style="margin-bottom:16px; ${isNew ? 'border-color: var(--accent);' : ''}">
+                <div class="admin-card__header" style="padding:16px 20px; gap:12px; flex-wrap:wrap;">
+                    <div class="request-admin-meta">
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                            <strong style="font-size:16px; color:var(--text);">${escapeAdminHTML(req.name)}</strong>
+                            ${renderRequestStatusBadge(req.status)}
+                        </div>
+                        <span style="font-size:13px; color:var(--text-muted);">${escapeAdminHTML(date)}</span>
+                    </div>
+                    <div class="request-admin-actions">
+                        ${req.status === 'new' ? `<button class="admin-btn admin-btn--text" style="color: var(--accent);" onclick="updateRequestStatus('${req.id}', 'read')">Отметить прочитанной</button>` : ''}
+                        ${req.status !== 'done' ? `<button class="admin-btn admin-btn--text" style="color: #2e7d32;" onclick="updateRequestStatus('${req.id}', 'done')">Обработана</button>` : ''}
+                        <button class="admin-icon-btn admin-icon-btn--delete" onclick="deleteRequest('${req.id}')" title="Удалить">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="3 6 5 6 21 6"/>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="admin-card__body" style="padding:16px 20px;">
+                    <p style="margin:0 0 10px; font-size:15px;">
+                        Телефон: <a class="request-admin-phone" href="${phoneHref}">${safePhone}</a>
+                    </p>
+                    <p style="margin:0 0 10px; font-size:14px; color: var(--text-muted);">
+                        Удобное время: <strong style="color:var(--text);">${escapeAdminHTML(req.preferred_time || 'Любое время')}</strong>
+                    </p>
+                    ${req.message ? `
+                        <div style="margin-top: 10px; padding: 12px 14px; background: var(--bg-soft); border-radius: 8px; border-left: 3px solid var(--brass); font-size: 14px; line-height: 1.6; color: var(--text);">
+                            ${escapeAdminHTML(req.message)}
+                        </div>
+                    ` : ''}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+window.updateRequestStatus = async (id, status) => {
+    const { error } = await _supabase
+        .from('requests')
+        .update({ status })
+        .eq('id', id);
+    if (error) {
+        alert('Ошибка сохранения статуса: ' + error.message);
+        return;
+    }
+    await renderRequestsAdmin();
+    await updateRequestsBadge();
+};
+
+window.deleteRequest = async (id) => {
+    if (!confirm('Удалить эту заявку навсегда?')) return;
+    const { error } = await _supabase
+        .from('requests')
+        .delete()
+        .eq('id', id);
+    if (error) {
+        alert('Ошибка удаления: ' + error.message);
+        return;
+    }
+    await renderRequestsAdmin();
+    await updateRequestsBadge();
+};

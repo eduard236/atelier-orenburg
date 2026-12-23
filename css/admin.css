@@ -312,7 +312,7 @@
     .admin-sidebar {
         width: 80px;
     }
-    .admin-sidebar__logo a, .admin-sidebar__logo .admin-badge, .admin-nav__link span, .admin-sidebar__bottom .admin-btn--text {
+    .admin-sidebar__logo a, .admin-sidebar__logo .admin-badge, .admin-nav__link span:not(.admin-nav__badge), .admin-sidebar__bottom .admin-btn--text {
         display: none;
     }
     .admin-nav__link {
@@ -379,18 +379,23 @@
 
     .admin-nav__link {
         flex-direction: column;
-        padding: 8px 4px;
+        justify-content: center;
+        padding: 4px 2px;
         margin-bottom: 0;
-        font-size: 11px;
-        gap: 4px;
+        font-size: 10px;
+        line-height: 1.15;
+        gap: 3px;
         flex: 1;
+        min-width: 0;
         border-radius: 0;
         text-align: center;
+        word-break: break-word;
     }
 
     .admin-nav__link svg {
-        width: 22px;
-        height: 22px;
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
     }
 
     /* 3. ШАПКА КОНТЕНТА */
@@ -888,4 +893,100 @@
 }
 .stat-card--returning .stat-card__value {
     color: #fff;
+}
+
+/* ===== БЕЙДЖ ЗАЯВОК В МЕНЮ ===== */
+.admin-nav__link {
+    position: relative;
+}
+
+.admin-nav__badge {
+    margin-left: auto;
+    background-color: #d9534f;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+@media (max-width: 768px) {
+    .admin-nav__badge {
+        position: absolute;
+        top: 4px;
+        right: 12px;
+        margin-left: 0;
+        min-width: 18px;
+        height: 18px;
+        font-size: 10px;
+        padding: 0 5px;
+    }
+}
+
+/* ===== КАРТОЧКИ ЗАЯВОК В АДМИНКЕ ===== */
+.request-admin-card .admin-card__header {
+    align-items: flex-start;
+}
+
+.request-admin-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.request-admin-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-left: auto;
+}
+
+.request-status {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+}
+
+.request-status--new {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.request-status--read {
+    background: #fff4e5;
+    color: #a65b00;
+}
+
+.request-status--done {
+    background: #e6f4ea;
+    color: #2e7d32;
+}
+
+.request-admin-phone {
+    font-weight: 600;
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.request-admin-phone:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+    .request-admin-actions {
+        width: 100%;
+        margin-left: 0;
+        justify-content: flex-start;
+    }
 }
