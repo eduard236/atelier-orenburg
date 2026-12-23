@@ -5,6 +5,7 @@
 
     const form = document.getElementById('requestForm');
     const successBlock = document.getElementById('requestSuccess');
+    const successTextEl = document.getElementById('requestSuccessText');
     const againBtn = document.getElementById('requestAgainBtn');
     const errorEl = document.getElementById('requestError');
     const submitBtn = document.getElementById('requestSubmitBtn');
@@ -196,8 +197,8 @@
         if (leadEl) {
             if (h >= CALL_END_HOUR || h < CALL_START_HOUR) {
                 leadEl.innerHTML =
-                    'Сейчас мы не на связи (работаем и звоним ежедневно с 11:00 до 21:00).<br>' +
-                    'Оставьте имя и телефон — перезвоним утром или в удобное для вас время.';
+                    'Сейчас мы не на связи (звоним ежедневно с 11:00 до 21:00).<br>' +
+                    'Оставьте имя и телефон — перезвоним в течение дня или в удобное для вас время.';
             } else {
                 leadEl.innerHTML =
                     'Сейчас мы на связи — можете просто позвонить: <a href="tel:8-922-621-45-35" style="color: var(--accent); font-weight: 600;">8-922-621-45-35</a>.<br>' +
@@ -221,6 +222,26 @@
             submitBtn.disabled = false;
             submitBtn.textContent = 'Отправить заявку';
         }
+    }
+
+        function getSuccessMessage(preferredTime) {
+        const t = String(preferredTime || '').trim();
+
+        if (!t || t.startsWith('Любое время')) {
+            return 'Перезвоним на указанный номер в ближайшее рабочее время (ежедневно с 11:00 до 21:00).';
+        }
+        if (t === 'Ближайшее время (в течение часа)') {
+            return 'Перезвоним на указанный номер в течении дня или в удобное вам время.';
+        }
+        if (t.startsWith('Своё время:')) {
+            const custom = t.replace('Своё время:', '').trim();
+            return `Вы указали время: ${custom}. Перезвоним в это время (в пределах графика 11:00–21:00).`;
+        }
+        if (t.startsWith('В другой день')) {
+            return 'Перезвоним в другой день — уточним удобное время по телефону.';
+        }
+        // «Сегодня…», «Завтра…»
+        return `Вы указали: ${t}. Перезвоним в это время (в пределах графика 11:00–21:00).`;
     }
 
     if (againBtn) {
@@ -311,6 +332,9 @@
             saveRateTimes(times);
 
             form.hidden = true;
+            if (successTextEl) {
+                successTextEl.textContent = getSuccessMessage(preferred_time);
+            }
             if (successBlock) {
                 successBlock.hidden = false;
                 successBlock.scrollIntoView({ behavior: 'smooth', block: 'center' });
