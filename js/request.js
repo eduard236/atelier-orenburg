@@ -20,14 +20,10 @@
     const agreeInput = document.getElementById('requestAgree');
     const leadEl = document.getElementById('requestLead');
 
-    const RATE_KEY = 'atelier_request_times';
-    const MIN_INTERVAL_MS = 60 * 1000;
-    const MAX_PER_HOUR = 3;
-
     // Звонки ежедневно с 11:00 до 21:00 (по Оренбургу, UTC+5)
     const CALL_START_HOUR = 11;
     const CALL_END_HOUR = 21;
-    const MAX_DAYS_AHEAD = 60;
+    const MAX_DAYS_AHEAD = 60; // максимум на сколько дней вперёд можно оставить заявку
 
     function getOrenburgNow() {
         const formatter = new Intl.DateTimeFormat('ru-RU', {
@@ -74,36 +70,6 @@
         errorEl.classList.toggle('active', Boolean(msg));
     }
 
-    function getRateTimes() {
-        try {
-            const raw = JSON.parse(localStorage.getItem(RATE_KEY) || '[]');
-            return Array.isArray(raw) ? raw.filter(t => typeof t === 'number') : [];
-        } catch (e) {
-            return [];
-        }
-    }
-
-    function saveRateTimes(times) {
-        try {
-            localStorage.setItem(RATE_KEY, JSON.stringify(times));
-        } catch (e) {}
-    }
-
-    function checkRateLimit() {
-        const now = Date.now();
-        const times = getRateTimes().filter(t => now - t < 60 * 60 * 1000);
-        if (times.length) {
-            const last = Math.max(...times);
-            if (now - last < MIN_INTERVAL_MS) {
-                return 'Подождите минуту перед отправкой новой заявки.';
-            }
-        }
-        if (times.length >= MAX_PER_HOUR) {
-            return 'Слишком много заявок за короткое время. Попробуйте позже или позвоните нам.';
-        }
-        return null;
-    }
-
     function normalizePhone(raw) {
         return String(raw || '').trim();
     }
@@ -124,8 +90,9 @@
     function initDateConstraints() {
         if (!dateInput) return;
         const now = getOrenburgNow();
-        const startOffset = now.hour >= CALL_END_HOUR ? 1 : 0; // после 21:00 — минимум завтра
-        const minDate = addDaysOrenburg(now, startOffset);
+        // Заявка всегда минимум на завтра: сегодня оставлять нельзя,
+        // чтобы не проверять админку каждые 10 минут.
+        const minDate = addDaysOrenburg(now, 1);
         const maxDate = addDaysOrenburg(now, MAX_DAYS_AHEAD);
 
         dateInput.min = minDate;
@@ -139,22 +106,24 @@
     function updateLead() {
         if (!leadEl) return;
         const now = getOrenburgNow();
-        const offline = now.hour < CALL_START_HOUR || now.hour >= CALL_END_HOUR;
+        const offline = now.hour < CALL_START_HOUR ||
+    now.hour > CALL_END_HOUR ||
+    (now.hour === CALL_END_HOUR && now.minute > 0);
 
         if (offline) {
             leadEl.innerHTML =
                 'Сейчас мы не звоним (принимаем звонки ежедневно с 11:00 до 21:00).<br>' +
-                'Оставьте имя, телефон и выберите день — перезвоним в удобное для вас время.';
+                'Оставьте заявку на удобный день — начиная с завтрашнего. Перезвоним в выбранное время (с 11:00 до 21:00).';
         } else {
             leadEl.innerHTML =
-                'Сейчас мы на связи — можете просто позвонить: <a href="tel:8-922-621-45-35" style="color: var(--accent); font-weight: 600;">8-922-621-45-35</a>.<br>' +
-                'Или оставьте заявку на выбранный день. Мастерская: ПН–СБ 11:00–17:00, ВС — выходной.';
+                'Оставьте заявку на другой день (начиная с завтрашнего) — перезвоним в удобное время (с 11:00 до 21:00).<br>'
         }
     }
 
     function resetForm() {
         form.reset();
         initDateConstraints();
+        updateLead();
         toggleCustomTime();
         showError('');
         if (submitBtn) {
@@ -219,12 +188,16 @@
                 showError('Укажите корректный телефон (не менее 10 цифр).');
                 return;
             }
+            const now = getOrenburgNow();
+            const todayISO = formatDateISO(now.year, now.month, now.day);
+
             if (!dateVal) {
                 showError('Выберите дату звонка.');
                 return;
             }
-            if (dateInput.min && dateVal < dateInput.min) {
-                showError('Выберите актуальную дату звонка.');
+            if (dateVal <= todayISO || (dateInput.min && dateVal < dateInput.min)) {
+                showError('Заявка оформляется начиная с завтрашнего дня. Выберите, пожалуйста, другой день.');
+                dateInput?.focus();
                 return;
             }
 
@@ -248,17 +221,6 @@
                     return;
                 }
 
-                const now = getOrenburgNow();
-                const todayISO = formatDateISO(now.year, now.month, now.day);
-                if (dateVal === todayISO) {
-                    const nowMin = now.hour * 60 + now.minute;
-                    const pickMin = hh * 60 + mm;
-                    if (pickMin < nowMin) {
-                        showError('На сегодня это время уже прошло — выберите другое время или день.');
-                        return;
-                    }
-                }
-
                 preferred_time = `${ruDate} в ${customTime}`;
             } else {
                 preferred_time = `${ruDate}, в течение дня (11:00–21:00)`;
@@ -266,12 +228,6 @@
 
             if (!agreeInput || !agreeInput.checked) {
                 showError('Необходимо согласие на обработку персональных данных.');
-                return;
-            }
-
-            const rateErr = checkRateLimit();
-            if (rateErr) {
-                showError(rateErr);
                 return;
             }
 
@@ -303,11 +259,6 @@
                 }
                 return;
             }
-
-            const nowTs = Date.now();
-            const times = getRateTimes().filter(t => nowTs - t < 60 * 60 * 1000);
-            times.push(nowTs);
-            saveRateTimes(times);
 
             form.hidden = true;
             if (successTextEl) {

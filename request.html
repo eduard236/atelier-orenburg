@@ -5,6 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Оставить заявку | Ателье Оренбург</title>
     <meta name="description" content="Оставьте заявку на обратный звонок в ателье Оренбурга. Перезвоним в удобное для вас время.">
+    <meta property="og:title" content="Оставить заявку | Ателье Оренбург">
+<meta property="og:description" content="Оставьте заявку на обратный звонок. Перезвоним в удобное время.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://atelier-orenburg.ru/request.html">
+<meta property="og:image" content="https://atelier-orenburg.ru/assets/images/sweater-1.jpg">
+<link rel="canonical" href="https://atelier-orenburg.ru/request.html">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -55,7 +61,7 @@
         <div class="container">
             <h1 class="section-title request-page__title">Оставить заявку на звонок</h1>
                         <p class="request-page__lead" id="requestLead">
-                Оставьте имя, телефон и выберите день — перезвоним в удобное для вас время.<br>
+                Заявка на обратный звонок — начиная с завтрашнего дня.<br>
                 Мастерская: ПН–СБ с 11:00 до 17:00 (ВС — выходной). Телефонные звонки: ежедневно с 11:00 до 21:00.
             </p>
 
@@ -76,7 +82,7 @@
                         <div class="request-field">
                             <label class="request-label" for="requestDate">Дата звонка *</label>
                             <input type="date" id="requestDate" name="date" class="request-input" required>
-                            <div class="request-hint">Выберите день, когда вам удобно принять звонок</div>
+                            <div class="request-hint">Выберите удобный день — заявка оформляется начиная с завтрашнего дня. Если нужно связаться сегодня — позвоните до 21:00.</div>
                         </div>
 
                         <div class="request-field">
@@ -117,7 +123,7 @@
                             </label>
                         </div>
 
-                        <p class="admin-error" id="requestError"></p>
+                        <p class="admin-error" id="requestError" role="alert"></p>
 
                         <button type="submit" class="btn btn--primary request-submit" id="requestSubmitBtn">
                             Отправить заявку
@@ -277,11 +283,14 @@
             const closeMenu = () => {
                 burger.classList.remove('active');
                 nav.classList.remove('active');
+                burger.setAttribute('aria-expanded', 'false');
                 document.body.style.overflow = '';
             };
             burger.addEventListener('click', () => {
                 burger.classList.toggle('active');
                 nav.classList.toggle('active');
+                const isOpen = nav.classList.contains('active');
+                burger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
                 document.body.style.overflow = nav.classList.contains('active') ? 'hidden' : '';
             });
             if (closeMenuBtn) closeMenuBtn.addEventListener('click', closeMenu);
@@ -332,6 +341,7 @@
         });
     </script>
 
+    <script src="js/site-activity.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/request.js"></script>
 </body>
