@@ -22,17 +22,24 @@ async function checkAdminAuth() {
         window.location.href = 'index.html';
         return;
     }
-    // Пока сотрудник работает в админке в этом браузере, его собственные
-    // просмотры публичных страниц не попадают в статистику.
     setAdminAnalyticsExclusion(true);
 }
 checkAdminAuth();
 
-// ===== 1. ЗАГРУЗКА И ОТРИСОВКА ПРАЙСА ИЗ SUPABASE =====
+// ===== ЗАЩИТА ОТ XSS =====
+function escapeAdminHTML(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+// ===== 1. ЗАГРУЗКА И ОТРИСОВКА ПРАЙСА =====
 async function renderPriceAdmin() {
     const list = document.getElementById('categoriesList');
     if (!list) return;
-
     const mainContainer = document.querySelector('.admin-main');
     const savedWindowScroll = window.scrollY;
     const savedContainerScroll = mainContainer ? mainContainer.scrollTop : 0;
@@ -70,7 +77,7 @@ async function renderPriceAdmin() {
                         <input type="text" class="admin-input admin-input--category-title" value="${escapeAdminHTML(cat.title)}" onchange="updateCategoryName('${cat.id}', this.value)">
                         <div class="admin-card__actions">
                             <button class="admin-icon-btn admin-icon-btn--delete" onclick="deleteCategory('${cat.id}')">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 0 0 1-2 2H7a2 0 0 1-2-2V6m3 0V4a2 0 0 1 2-2h4a2 0 0 1 2 2v2"/></svg>
                             </button>
                         </div>
                     </div>
@@ -84,7 +91,7 @@ async function renderPriceAdmin() {
                                         <td><input type="text" class="admin-input admin-input--price" value="${escapeAdminHTML(item.price)}" onchange="updateItemPrice('${item.id}', this.value)"></td>
                                         <td>
                                             <button class="admin-icon-btn admin-icon-btn--delete" onclick="deleteItem('${item.id}')">
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 0 0 1-2 2H7a2 0 0 1-2-2V6m3 0V4a2 0 0 1 2-2h4a2 0 0 1 2 2v2"/></svg>
                                             </button>
                                         </td>
                                     </tr>
@@ -100,7 +107,6 @@ async function renderPriceAdmin() {
 
         window.scrollTo(0, savedWindowScroll);
         if (mainContainer) mainContainer.scrollTop = savedContainerScroll;
-
     } catch (err) {
         console.error(err);
         list.innerHTML = `<p style="padding: 20px; color: red;">Ошибка загрузки: ${err.message}</p>`;
@@ -152,7 +158,7 @@ document.getElementById('saveAllBtn').addEventListener('click', () => {
     alert('Все изменения уже сохранены в базе данных Supabase автоматически!');
 });
 
-// ===== 4. ЛОГИКА НАСТРОЕК =====
+// ===== 4. НАСТРОЙКИ И ПАРОЛЬ =====
 const defaultContacts = {
     phoneMain: "+79226214535",
     phoneAdd: "+79677753473",
@@ -160,6 +166,7 @@ const defaultContacts = {
     maxLink: "https://max.ru/u/f9LHodD0cOJqVEyPuXk_Nz_fNTE24ton5Qwi4z__mgrRxpgrj1htF1a34sU",
     vkLink: "https://vk.ru/hsiye"
 };
+
 let contactsData = defaultContacts;
 
 async function renderSettingsAdmin() {
@@ -186,46 +193,34 @@ async function renderSettingsAdmin() {
 
     const phoneMain = document.getElementById('settingPhoneMain');
     if (phoneMain) phoneMain.value = contactsData.phoneMain || '';
-
     const phoneAdd = document.getElementById('settingPhoneAdd');
     if (phoneAdd) phoneAdd.value = contactsData.phoneAdd || '';
-
     const address = document.getElementById('settingAddress');
     if (address) address.value = (contactsData.address || '').replace(/<br>/g, '\n');
-
     const maxLink = document.getElementById('settingMaxLink');
     if (maxLink) maxLink.value = contactsData.maxLink || '';
-
     const vkLink = document.getElementById('settingVkLink');
     if (vkLink) vkLink.value = contactsData.vkLink || '';
 }
 
 document.getElementById('savePasswordBtn').addEventListener('click', async () => {
     const newPass = document.getElementById('newPasswordInput').value.trim();
-    
+
     // Проверка минимальной длины
     if (newPass.length < 12) {
         alert('Пароль должен быть не менее 12 символов!');
         return;
     }
-    
+
     // Проверка сложности: должны быть и буквы, и цифры
     const hasLetters = /[a-zA-Zа-яА-ЯёЁ]/.test(newPass);
     const hasDigits = /\d/.test(newPass);
-    
+
     if (!hasLetters || !hasDigits) {
         alert('Пароль должен содержать и буквы, и цифры!');
         return;
     }
-    
-    const { data, error } = await _supabase.auth.updateUser({ password: newPass });
-    if (error) {
-        alert('Ошибка сохранения пароля: ' + error.message);
-    } else {
-        document.getElementById('newPasswordInput').value = '';
-        alert('Пароль успешно изменен! Теперь используйте его для входа.');
-    }
-});
+
     const { data, error } = await _supabase.auth.updateUser({ password: newPass });
     if (error) {
         alert('Ошибка сохранения пароля: ' + error.message);
@@ -283,6 +278,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const addCategoryBtn = document.getElementById('addCategoryBtn');
     const saveBarPrice = document.getElementById('saveBarPrice');
     const requestsFilter = document.getElementById('requestsFilter');
+
     if (requestsFilter) {
         requestsFilter.addEventListener('change', () => renderRequestsAdmin());
     }
@@ -295,14 +291,12 @@ document.addEventListener('DOMContentLoaded', () => {
         link.addEventListener('click', (e) => {
             const tabId = link.getAttribute('data-tab');
             if (!tabId) return;
-
             e.preventDefault();
 
             navLinks.forEach(l => l.classList.remove('active'));
             link.classList.add('active');
 
             tabs.forEach(t => t.style.display = 'none');
-
             const targetTab = document.getElementById('tab-' + tabId);
             if (targetTab) targetTab.style.display = 'block';
 
@@ -323,19 +317,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 saveBarPrice.style.display = (tabId === 'price') ? 'flex' : 'none';
             }
 
-            if (tabId === 'reviews') {
-                renderReviewsAdmin();
-            }
-            if (tabId === 'stats') {
-                renderStatsAdmin();
-            }
-            if (tabId === 'requests') {
-                renderRequestsAdmin();
-            }
+            if (tabId === 'reviews') renderReviewsAdmin();
+            if (tabId === 'stats') renderStatsAdmin();
+            if (tabId === 'requests') renderRequestsAdmin();
         });
     });
 
-    // ===== ОБРАБОТЧИК ПЕРЕКЛЮЧАТЕЛЯ ПЕРИОДОВ (7/30/90 дней) =====
     const periodBtns = document.querySelectorAll('.period-btn');
     periodBtns.forEach(btn => {
         btn.addEventListener('click', () => {
@@ -349,6 +336,7 @@ document.addEventListener('DOMContentLoaded', () => {
             renderStatsAdmin();
         });
     });
+
     const refreshStatsBtn = document.getElementById('refreshStatsBtn');
     if (refreshStatsBtn) {
         refreshStatsBtn.addEventListener('click', () => renderStatsAdmin(true));
@@ -369,15 +357,6 @@ logoutBtns.forEach(btn => {
 });
 
 // ===== 6. УПРАВЛЕНИЕ ОТЗЫВАМИ =====
-function escapeAdminHTML(str) {
-    return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-}
-
 function renderAdminStars(rating) {
     const r = Math.max(1, Math.min(5, Number(rating) || 5));
     let html = '<span style="color:#B08A5A; letter-spacing:1px;">';
@@ -391,7 +370,6 @@ function renderAdminStars(rating) {
 async function renderReviewsAdmin() {
     const container = document.getElementById('reviewsAdminList');
     if (!container) return;
-
     container.innerHTML = '<p style="padding: 20px; color: #666;">Загрузка отзывов...</p>';
 
     const { data: reviews, error } = await _supabase
@@ -430,7 +408,7 @@ async function renderReviewsAdmin() {
                         <button class="admin-icon-btn admin-icon-btn--delete" data-review-id="${rev.id}" data-photo-url="${rev.photo_url ? escapeAdminHTML(rev.photo_url) : ''}">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <polyline points="3 6 5 6 21 6"/>
-                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                                <path d="M19 6v14a2 0 0 1-2 2H7a2 0 0 1-2-2V6m3 0V4a2 0 0 1 2-2h4a2 0 0 1 2 2v2"/>
                             </svg>
                         </button>
                     </div>
@@ -440,20 +418,17 @@ async function renderReviewsAdmin() {
                         ${escapeAdminHTML(rev.text)}
                     </p>
                     ${rev.photo_url ? `
-    <div style="margin-bottom:14px;">
-        <a href="${escapeAdminHTML(rev.photo_url)}" target="_blank" rel="noopener" style="display:inline-block;">
-            <img src="${escapeAdminHTML(rev.photo_url)}" alt="Фото клиента" style="max-height:160px; border-radius:10px; border:1px solid var(--border); display:block;">
-        </a>
-    </div>
-` : ''}
+                        <div style="margin-bottom:14px;">
+                            <a href="${escapeAdminHTML(rev.photo_url)}" target="_blank" rel="noopener" style="display:inline-block;">
+                                <img src="${escapeAdminHTML(rev.photo_url)}" alt="Фото клиента" style="max-height:160px; border-radius:10px; border:1px solid var(--border); display:block;">
+                            </a>
+                        </div>
+                    ` : ''}
                     <label style="display:block; font-size:13px; font-weight:600; margin-bottom:6px; color:var(--text-muted);">
                         Ответ администратора (показывается под отзывом на сайте)
                     </label>
-                    <textarea id="reply-${rev.id}" class="admin-input review-admin-reply"
-                              rows="2"
-                              style="background:var(--bg-soft); border:1px solid var(--border);">${escapeAdminHTML(rev.admin_reply || '')}</textarea>
-                    <button class="admin-btn admin-btn--primary" style="margin-top:8px; padding:8px 12px;"
-                            onclick="saveReviewReply('${rev.id}')">Сохранить ответ</button>
+                    <textarea id="reply-${rev.id}" class="admin-input review-admin-reply" rows="2" style="background:var(--bg-soft); border:1px solid var(--border);">${escapeAdminHTML(rev.admin_reply || '')}</textarea>
+                    <button class="admin-btn admin-btn--primary" style="margin-top:8px; padding:8px 12px;" onclick="saveReviewReply('${rev.id}')">Сохранить ответ</button>
                 </div>
             </div>
         `;
@@ -463,7 +438,6 @@ async function renderReviewsAdmin() {
 window.deleteReview = async (id, photoUrl) => {
     if (!confirm('Удалить этот отзыв навсегда?')) return;
 
-    // Если к отзыву было прикреплено фото — удаляем и файл из облака
     if (photoUrl) {
         try {
             const marker = '/review-photos/';
@@ -474,7 +448,6 @@ window.deleteReview = async (id, photoUrl) => {
             }
         } catch (e) {
             console.warn('Не удалось удалить файл фото:', e);
-            // не прерываем удаление отзыва из-за этого
         }
     }
 
@@ -486,10 +459,12 @@ window.deleteReview = async (id, photoUrl) => {
 window.saveReviewReply = async (id) => {
     const textarea = document.getElementById('reply-' + id);
     if (!textarea) return;
+
     const { error } = await _supabase
         .from('reviews')
         .update({ admin_reply: textarea.value.trim() })
         .eq('id', id);
+
     if (error) alert('Ошибка сохранения ответа: ' + error.message);
     else alert('Ответ сохранён. Он появится на сайте под отзывом.');
 };
@@ -499,12 +474,11 @@ window.toggleReviewVerified = async (id, checked) => {
         .from('reviews')
         .update({ verified: checked })
         .eq('id', id);
+
     if (error) alert('Ошибка сохранения: ' + error.message);
 };
 
 // ===== СТАТИСТИКА ПОСЕЩЕНИЙ =====
-// Расчёты находятся в js/admin-stats.js и проверяются отдельно.
-// Здесь — только загрузка данных из Supabase и оформление отчёта.
 let visitsChart = null;
 let currentPeriod = 7;
 let statsCache = null;
@@ -595,7 +569,6 @@ async function fetchAllVisitsSince(sinceISO) {
 
         if (error) throw error;
         if (!data || data.length === 0) break;
-
         allVisits = allVisits.concat(data);
         if (data.length < PAGE_SIZE) break;
         from += PAGE_SIZE;
@@ -606,7 +579,6 @@ async function fetchAllVisitsSince(sinceISO) {
 async function renderStatsAdmin(force) {
     const refreshBtn = document.getElementById('refreshStatsBtn');
 
-    // Переключатель периода пересчитывает уже загруженные данные без лишнего запроса.
     if (!force && statsCache && (Date.now() - statsCacheAt) < STATS_CACHE_MS) {
         renderStatsReport(AdminStats.buildReport(statsCache, new Date(), currentPeriod));
         return;
@@ -622,8 +594,6 @@ async function renderStatsAdmin(force) {
     setStatsStatus('Загружаю статистику…', 'loading');
 
     statsInFlight = (async () => {
-        // Глубина истории нужна, чтобы отличить нового посетителя от вернувшегося
-        // и корректно построить сравнения с прошлыми периодами.
         const sinceDate = new Date(Date.now() - STATS_LOOKBACK_DAYS * 24 * 60 * 60 * 1000);
         const allVisits = await fetchAllVisitsSince(sinceDate.toISOString());
         return Array.isArray(allVisits) ? allVisits : [];
@@ -649,7 +619,6 @@ async function renderStatsAdmin(force) {
 
 function renderStatsReport(report) {
     const c = report.cards;
-
     setStatText('statToday', formatNumber(c.today));
     setStatText('statWeek', formatNumber(c.week));
     setStatText('statMonth', formatNumber(c.month));
@@ -687,7 +656,6 @@ function renderStatsReport(report) {
     renderWeekdaysChart(report);
     renderStatsQuality(report);
 
-    // Период мог быть переключён во время загрузки — синхронизируем кнопки.
     document.querySelectorAll('.period-btn').forEach(btn => {
         const active = Number(btn.dataset.period) === report.period;
         btn.classList.toggle('active', active);
@@ -700,7 +668,6 @@ function renderVisitsChart(report) {
     if (!wrap) return;
     if (visitsChart) { visitsChart.destroy(); visitsChart = null; }
 
-    // Новый canvas на каждый перерисов: так не остаётся старого графика.
     wrap.innerHTML = '<canvas id="visitsChart" role="img" aria-label="График визитов и просмотров по дням"></canvas>';
     const ctx = document.getElementById('visitsChart');
     if (!ctx) return;
@@ -717,6 +684,7 @@ function renderVisitsChart(report) {
     const visitsData = report.daily.map(day => day.visits);
     const viewsData = report.daily.map(day => day.views);
     const isMobile = window.matchMedia('(max-width: 600px)').matches;
+
     let ticksLimit = report.period === 7 ? 7 : (isMobile ? 6 : 12);
     if (report.period === 90 && !isMobile) ticksLimit = 10;
     const pointRadius = report.period === 7 ? 3 : (report.period === 30 ? 2 : 0);
@@ -795,11 +763,7 @@ function renderVisitsChart(report) {
             scales: {
                 y: {
                     beginAtZero: true,
-                    ticks: {
-                        precision: 0,
-                        color: '#5B5F63',
-                        font: { family: "'Manrope', sans-serif", size: 11 }
-                    },
+                    ticks: { precision: 0, color: '#5B5F63', font: { family: "'Manrope', sans-serif", size: 11 } },
                     grid: { color: 'rgba(0,0,0,0.06)' },
                     border: { display: false }
                 },
@@ -826,18 +790,19 @@ function renderTopPages(report) {
         container.innerHTML = '<p class="stats-placeholder">За выбранный период просмотров страниц пока нет.</p>';
         return;
     }
+
     const maxViews = Math.max(...report.pages.map(p => p.views), 1);
     container.innerHTML = '<div class="analytics-list">' + report.pages.map((item, index) => {
         const name = STAT_PAGE_NAMES[item.page] || item.page;
         const visitors = Number(item.visitors || 0);
         return '<div class="analytics-item">' +
             '<div class="analytics-item__top">' +
-                '<span class="analytics-item__label"><span class="analytics-item__rank">' + (index + 1) + '</span>' + escapeAdminHTML(name) + '</span>' +
-                '<span class="analytics-item__value">' + formatNumber(item.views) + ' <small>просм.</small></span>' +
+            '<span class="analytics-item__label"><span class="analytics-item__rank">' + (index + 1) + '</span>' + escapeAdminHTML(name) + '</span>' +
+            '<span class="analytics-item__value">' + formatNumber(item.views) + ' <small>просм.</small></span>' +
             '</div>' +
             '<div class="analytics-bar__track"><div class="analytics-bar__fill" style="width:' + Math.round(item.views / maxViews * 100) + '%"></div></div>' +
             '<div class="analytics-item__meta">' + formatNumber(visitors) + ' ' + pluralRu(visitors, 'посетитель', 'посетителя', 'посетителей') + ' · ' + item.share + '% от всех просмотров</div>' +
-        '</div>';
+            '</div>';
     }).join('') + '</div>';
 }
 
@@ -848,15 +813,16 @@ function renderTrafficSources(report) {
         container.innerHTML = '<p class="stats-placeholder">За выбранный период визитов пока нет.</p>';
         return;
     }
+
     const visible = report.sources.filter(s => s.count > 0);
     container.innerHTML = '<div class="analytics-list">' + visible.map(item => {
         return '<div class="analytics-item">' +
             '<div class="analytics-item__top">' +
-                '<span class="analytics-item__label">' + escapeAdminHTML(item.label) + '</span>' +
-                '<span class="analytics-item__value">' + formatNumber(item.count) + ' <small>' + item.share + '%</small></span>' +
+            '<span class="analytics-item__label">' + escapeAdminHTML(item.label) + '</span>' +
+            '<span class="analytics-item__value">' + formatNumber(item.count) + ' <small>' + item.share + '%</small></span>' +
             '</div>' +
             '<div class="analytics-bar__track"><div class="analytics-bar__fill analytics-bar__fill--source" style="width:' + item.share + '%"></div></div>' +
-        '</div>';
+            '</div>';
     }).join('') + '</div>' +
     '<p class="analytics-footnote">Доля считается от визитов за выбранный период. Переходы внутри сайта источником не считаются.</p>';
 }
@@ -868,6 +834,7 @@ function renderWeekdaysChart(report) {
         container.innerHTML = '<p class="stats-placeholder">За выбранный период визитов пока нет.</p>';
         return;
     }
+
     const maxCount = Math.max(...report.weekdays.map(d => d.count), 1);
     container.innerHTML = '<div class="weekdays-chart">' + report.weekdays.map(day => {
         const height = day.count > 0 ? Math.max(6, Math.round(day.count / maxCount * 100)) : 0;
@@ -875,7 +842,7 @@ function renderWeekdaysChart(report) {
             '<div class="weekday-value">' + formatNumber(day.count) + '</div>' +
             '<div class="weekday-bar-track"><div class="weekday-bar" style="height:' + height + '%"></div></div>' +
             '<div class="weekday-label">' + day.name + '</div>' +
-        '</div>';
+            '</div>';
     }).join('') + '</div>' +
     '<p class="analytics-footnote">Число визитов по дням недели за выбранный период.</p>';
 }
@@ -883,14 +850,17 @@ function renderWeekdaysChart(report) {
 function renderStatsQuality(report) {
     const el = document.getElementById('statsQualityNote');
     if (!el) return;
+
     const notes = [];
-    const intro = 'С 25 декабря 2026 года все публичные страницы учитываются по новым правилам: только видимое время, без фоновых вкладок и роботов. Более ранние данные могли быть неполными — например, заявка и политика тогда не отслеживались.';
+    const intro = 'С 25 декабря 2026 года все публичные страницы учитываются по новым правилам: только видимое время, без фоновых вкладок и роботов. Более ранние данные могли быть неполными.';
+
     if (report.quality.legacyPeriodCount > 0) {
         notes.push('В периоде есть старые записи без признака начала визита (' + formatNumber(report.quality.legacyPeriodCount) + '). Они восстановлены по правилу «пауза больше 30 минут — новый визит».');
     }
     if (report.quality.missingVisitorCount > 0) {
         notes.push('У части старых просмотров (' + formatNumber(report.quality.missingVisitorCount) + ') нет обезличенного ID посетителя — они входят в число просмотров, но не в число уникальных посетителей.');
     }
+
     el.innerHTML = '<p class="stats-quality__method">' + escapeAdminHTML(intro) + '</p>' +
         (notes.length ? '<p><strong>Как прочитаны старые данные:</strong> ' + notes.map(escapeAdminHTML).join(' ') + '</p>' : '');
     el.hidden = false;
@@ -902,14 +872,17 @@ let requestsCache = [];
 async function updateRequestsBadge() {
     const badge = document.getElementById('requestsBadge');
     if (!badge) return;
+
     const { count, error } = await _supabase
         .from('requests')
         .select('id', { count: 'exact', head: true })
         .eq('status', 'new');
+
     if (error) {
         console.warn('Ошибка подсчёта новых заявок:', error.message);
         return;
     }
+
     const n = count || 0;
     if (n > 0) {
         badge.textContent = n > 99 ? '99+' : String(n);
@@ -932,7 +905,6 @@ function renderRequestStatusBadge(status) {
 async function renderRequestsAdmin() {
     const container = document.getElementById('requestsAdminList');
     if (!container) return;
-
     container.innerHTML = '<p style="padding: 20px; color: #666;">Загрузка заявок...</p>';
 
     const { data: requests, error } = await _supabase
@@ -948,8 +920,8 @@ async function renderRequestsAdmin() {
     requestsCache = requests || [];
     const filterEl = document.getElementById('requestsFilter');
     const filter = filterEl ? filterEl.value : 'all';
-
     let list = requestsCache;
+
     if (filter !== 'all') {
         list = list.filter(r => r.status === filter);
     }
@@ -981,7 +953,7 @@ async function renderRequestsAdmin() {
                         <button class="admin-icon-btn admin-icon-btn--delete" onclick="deleteRequest('${req.id}')" title="Удалить">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <polyline points="3 6 5 6 21 6"/>
-                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                                <path d="M19 6v14a2 0 0 1-2 2H7a2 0 0 1-2-2V6m3 0V4a2 0 0 1 2-2h4a2 0 0 1 2 2v2"/>
                             </svg>
                         </button>
                     </div>
@@ -1009,24 +981,29 @@ window.updateRequestStatus = async (id, status) => {
         .from('requests')
         .update({ status })
         .eq('id', id);
+
     if (error) {
         alert('Ошибка сохранения статуса: ' + error.message);
         return;
     }
+
     await renderRequestsAdmin();
     await updateRequestsBadge();
 };
 
 window.deleteRequest = async (id) => {
     if (!confirm('Удалить эту заявку навсегда?')) return;
+
     const { error } = await _supabase
         .from('requests')
         .delete()
         .eq('id', id);
+
     if (error) {
         alert('Ошибка удаления: ' + error.message);
         return;
     }
+
     await renderRequestsAdmin();
     await updateRequestsBadge();
 };
